@@ -1,227 +1,249 @@
 ---
 import MotionButton from './MotionButton.astro';
+import Workbench from './Workbench.astro';
 interface Props { en: boolean }
 const { en } = Astro.props;
-const skyline = [58,82,48,66,96,118,75,66,124,92,64,102,89,128,54,84,101,135,88,127,97,165,143,109,188,158];
+
+// Combine lit windows by color so the skyline stays light on DOM nodes.
+let seed = 470;
+const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const range = (n:number) => Array.from({length:n}, (_,i)=>i);
+function towers(step:number, base:number, height:number) {
+  const paths = ['', '', '', '', ''];
+  for (let x=-60; x<1660; x+=step) {
+    const w = step + Math.floor(rand()*8);
+    const y = base - Math.floor(height * (.14 + rand()**2));
+    paths[0] += `M${x} ${base}V${y}h${w}V${base}ZM${x+4} ${y}v-5h${w/2}v5Z`;
+    if (rand()>.7) paths[0] += `M${x+9} ${y}v-24h1v24Z`;
+    const dx = step>30 ? 9 : 6;
+    for(let j=y+6; j<base; j+=dx) {
+      for(let i=x+4; i<x+step-3; i+=dx) {
+        if(rand()>.72) paths[1+Math.floor(rand()*4)] += `M${i} ${j}h${dx-3}`;
+      }
+    }
+  }
+  return paths;
+}
+const city = [towers(20,555,138), towers(38,616,185), towers(56,682,150)];
+const light = ['#ffbd85','#fedbb1','#c396fc','#94b7ff'];
 ---
 <div class="workspace">
-  <svg class="desk" viewBox="0 0 900 730" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <linearGradient id="dusk" x2="0" y2="1">
-        <stop stop-color="#171842"/>
-        <stop offset=".27" stop-color="#5842a6"/>
-        <stop offset=".5" stop-color="#b56ed1"/>
-        <stop offset=".71" stop-color="#ff959d"/>
-        <stop offset=".86" stop-color="#ffba83"/>
-        <stop offset="1" stop-color="#ed719c"/>
-      </linearGradient>
-      <linearGradient id="sun" x2="0" y2="1">
-        <stop stop-color="#fff9d7"/><stop offset=".76" stop-color="#ffce8c"/><stop offset="1" stop-color="#ff9d89"/>
-      </linearGradient>
-      <radialGradient id="warm">
-        <stop stop-color="#ffda85"/><stop offset=".5" stop-color="#ff925e" stop-opacity=".65"/><stop offset="1" stop-color="#ff715e" stop-opacity="0"/>
-      </radialGradient>
-      <linearGradient id="ridge" x2=".2" y2="1">
-        <stop stop-color="#7752ab"/><stop offset="1" stop-color="#e482b3"/>
-      </linearGradient>
-      <linearGradient id="table" x2=".26" y2=".82">
-        <stop stop-color="#302256"/><stop offset=".38" stop-color="#7852ae"/><stop offset=".64" stop-color="#37295f"/><stop offset="1" stop-color="#15132d"/>
-      </linearGradient>
-      <linearGradient id="edge" x2=".87" y2=".46">
-        <stop stop-color="#8574f1"/><stop offset=".5" stop-color="#49417c"/><stop offset="1" stop-color="#ffb280"/>
-      </linearGradient>
-      <linearGradient id="screen" x2="1" y2=".6">
-        <stop stop-color="#141635"/><stop offset=".75" stop-color="#202046"/><stop offset="1" stop-color="#3a2750"/>
-      </linearGradient>
-      <linearGradient id="plastic">
-        <stop stop-color="#554582"/><stop offset=".18" stop-color="#2f2556"/><stop offset=".76" stop-color="#14122e"/><stop offset="1" stop-color="#8d506a"/>
-      </linearGradient>
-      <linearGradient id="leaf" x1=".2" y1=".8" x2="1" y2=".1">
-        <stop stop-color="#161635"/><stop offset=".72" stop-color="#4a3986"/><stop offset="1" stop-color="#fb95a2"/>
-      </linearGradient>
-      <pattern id="windows" width="31" height="44" patternUnits="userSpaceOnUse">
-        <path d="M6 1h7v3H6zM17 1h7v3h-7zM6 20h7v3H6zM6 30h7v3H6zM17 30h7v3h-7z" fill="#f7a598"/>
-        <path d="M17 10h7v3h-7zM6 39h7v3H6z" fill="#c297fa"/>
-      </pattern>
-      <pattern id="key" width="21" height="12" patternUnits="userSpaceOnUse">
-        <rect width="19" height="11" rx="2" fill="#171435"/>
-        <rect width="18" height="8" rx="2" fill="#696195"/>
-        <path d="M3 2h4" stroke="#e0d3ff"/>
-      </pattern>
-      <path id="blade" d="M0 0Q-47-82 0-123Q19-73 0 0" fill="url(#leaf)"/>
-      <path id="bird" d="M0 0q11-2 16 5q4-11 21-13Q20-1 17 10Q9 2 0 0"/>
-    </defs>
-
-    <!-- Evening light over the valley. -->
-    <path d="M0 0H900V495H0Z" fill="url(#dusk)"/>
-    <circle cx="656" cy="253" r="244" fill="url(#warm)"/>
-    <circle cx="656" cy="253" r="109" fill="url(#sun)"/>
-    <g class="clouds" fill="#ffe0b2">
-      <path opacity=".35" d="M179 178l98-14 32-13 64 2 43 12 48 2 76 11zm262 16 72-10 45 5 50-2 35 7z"/>
-      <path opacity=".54" d="M681 232l48-7 59-3 43-15 35 4 66-17v38zM493 263l83-6 73 6z"/>
-      <path opacity=".45" d="M333 112l85-3 58-11 47 7 26 6zM718 132l69-7 45-12 55 3 32-5v21z"/>
-    </g>
-    <g class="birds" fill="#4f356c">
-      <use href="#bird" transform="translate(524 148) scale(.75)"/>
-      <use href="#bird" transform="translate(563 128) scale(.54)"/>
-      <use href="#bird" transform="translate(554 158) scale(.34)"/>
-    </g>
-    <path fill="url(#ridge)" d="M0 218l93-9 52 27 77 12 98 49 62-5 100 23 76-17 72 25 36-17 25 3 35-23 18-2 53-29 21 3 66-35 36 6v241H0Z"/>
-    <path fill="#6e4897" d="M0 257l87-16 88 37 122 25 111 57 120-31 121 15 34-11 24 4 94-38 42-5 57-33v221H0Z"/>
-    <path fill="#433572" d="M0 288l147 49 134-16 205 73 109-7 171-39 32-21 102-31v191H0Z"/>
-    <g fill="#33285d">
-      {skyline.map((height,i) => (
-        <g transform={`translate(${i*36} ${488-height})`}>
-          <rect width="38" height={height}/>
-          <rect x="6" y="-6" width="17" height="7"/>
-          <rect class:list={[i%4===0 && 'lights']} width="31" height={height} fill="url(#windows)" opacity={i%2 ? '.24' : '.62'}/>
+  <div class="panorama" aria-hidden="true">
+    <svg class="view" viewBox="0 0 1600 670" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="mq-sky" x2="0" y2="1">
+          <stop stop-color="#0c102b"/><stop offset=".33" stop-color="#33357d"/>
+          <stop offset=".57" stop-color="#8060bf"/><stop offset=".76" stop-color="#fb91a1"/>
+          <stop offset="1" stop-color="#8151b0"/>
+        </linearGradient>
+        <linearGradient id="mq-blue" x2="0" y2="1">
+          <stop stop-color="#070c24"/><stop offset=".65" stop-color="#263989"/>
+          <stop offset="1" stop-color="#9472de"/>
+        </linearGradient>
+        <radialGradient id="mq-amber">
+          <stop stop-color="#ffda9d"/><stop offset="1" stop-color="#ff835b" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="mq-ridge" x2="0" y2="1">
+          <stop stop-color="#403477"/><stop offset="1" stop-color="#d47cb4"/>
+        </linearGradient>
+        <linearGradient id="mq-haze" x2="0" y2="1">
+          <stop stop-color="#f493ca" stop-opacity="0"/><stop offset="1" stop-color="#ff97ac" stop-opacity=".44"/>
+        </linearGradient>
+        <g id="mq-car">
+          <path d="M0 0h133l5 6v15H0Z" fill="#2c2457" stroke="#ab6b9d"/>
+          <path d="M3 5h126" stroke="#ffe3a6" stroke-width="7" stroke-dasharray="10 3 10 3 4 2"/>
+          <path d="M0 15h136" stroke="#fc8d81" stroke-width="2"/>
         </g>
-      ))}
-    </g>
-    <path d="M814 0h19v480h-19zM167 0h12v480h-12zM0 459H900v31H0Z" fill="#1a173d"/>
-    <path d="M814 0v459H0M167 0v459" fill="none" stroke="#f3a48e" stroke-width="3"/>
-    <path d="M0 466H900v4H0Z" fill="#4e3468"/>
-
-    <!-- Desktop and monitor stand. -->
-    <path d="M0 488 900 470V730H0Z" fill="url(#table)"/>
-    <path d="M0 489 900 470" stroke="url(#edge)" stroke-width="4"/>
-    <ellipse cx="445" cy="530" rx="254" ry="21" fill="#171230" opacity=".6"/>
-    <path d="M603 407q-3 95 47 101t122-12M430 429v45q0 38-82 39t-121-30" fill="none" stroke="#22193f" stroke-width="6"/>
-    <path d="M360 508l146-4 32 23v6l-213 6v-7z" fill="#16132e"/>
-    <path d="M360 508l146-4 32 23-213 5z" fill="#4b4075" stroke="#9b83d5" stroke-width="2"/>
-    <path d="M391 433h65l13 86-85 2z" fill="url(#plastic)"/>
-    <path d="M456 444l13 75" stroke="#ec978a" stroke-width="3"/>
-    <g transform="translate(211 208) skewY(-4)">
-      <rect x="7" y="-4" width="436" height="269" rx="16" fill="url(#edge)"/>
-      <rect width="436" height="268" rx="15" fill="#0b0c21" stroke="#594981" stroke-width="2"/>
-      <rect x="12" y="12" width="412" height="233" rx="6" fill="url(#screen)"/>
-      <path d="M13 38h410M51 39v205" stroke="#56507d"/>
-      <circle cx="27" cy="25" r="3.7" fill="#ff9183"/>
-      <circle cx="40" cy="25" r="3.7" fill="#ffce86"/>
-      <circle cx="53" cy="25" r="3.7" fill="#79dcca"/>
-      <path d="M78 38h93" stroke="#b99aff" stroke-width="2"/>
-      <g fill="#c5baff" font-family="Consolas, monospace" font-size="12">
-        <text x="88" y="29">main.rs</text>
-        <text x="196" y="29" opacity=".58">Cargo.toml</text>
-        <text x="363" y="29">M4QSZ</text>
-        {Array.from({length:7},(_,i)=><text x="30" y={63+i*19} opacity=".56">{i+1}</text>)}
+      </defs>
+      <path fill="url(#mq-sky)" d="M0 0h1600v670H0Z"/>
+      <ellipse cx="300" cy="485" rx="560" ry="214" fill="url(#mq-amber)"/>
+      <path class="night" fill="url(#mq-blue)" d="M0 0h1600v670H0Z"/>
+      <g fill="#e4deff">
+        {range(120).map(()=><circle cx={Math.round(rand()*1600)} cy={Math.round(rand()*361)} r={rand()>.89?1.4:.8} opacity={rand()*.7}/>)}
       </g>
-      <g font-family="Consolas, monospace" font-weight="bold" font-size="16" fill="#ecddff">
-        <text x="68" y="64"><tspan fill="#ea98d8">fn </tspan><tspan fill="#84dcff">main</tspan>{'() {'}</text>
-        <text x="94" y="83"><tspan fill="#ea98d8">let </tspan>apps = [</text>
-        <text x="118" y="102" fill="#ffcc91">"Cockpit", "Cluster",</text>
-        <text x="118" y="121" fill="#ffcc91">"Kepler", "Tess"</text>
-        <text x="94" y="140">];</text>
-        <text x="94" y="159"><tspan fill="#84dcff">println!</tspan>{'("'}<tspan fill="#fda2b9">{'{apps:?}'}</tspan>{'");'}</text>
-        <text x="68" y="178">{'}'}</text>
+    </svg>
+    <div class="moon"></div>
+    <svg class="view" viewBox="0 0 1600 670" preserveAspectRatio="none">
+      <g class="cloud" fill="#c69bef" opacity=".32">
+        <path d="M-90 231q95-7 168-39t145-6q51-12 80 7l164 8-136 6-134-3-116 21Zm956 90 184-31q44-34 93-18 82-51 145-19l151 14-172 2-69 16-104 3Zm325-102 143-15q66-40 154-20l238-38v37l-199 18-122 3Z"/>
+        <path fill="#feb3be" d="m-10 303 116-11 90 4 199-26 87 5-188 20-105 4Zm1023 16 242-18 153-15-148 20ZM80 241l185-21-89 15Z"/>
       </g>
-      <path d="M52 193h372v50H52Z" fill="#14142e"/>
-      <g font-family="Consolas, monospace" font-size="14">
-        <text x="68" y="214" fill="#8ff2dc">❯</text>
-        <text x="85" y="214" fill="#ded9ff" textLength="72" lengthAdjust="spacingAndGlyphs">cargo run</text>
+      <g class="hills">
+        <path fill="url(#mq-ridge)" opacity=".72" d="M-50 310 35 339 64 334 125 350 183 375 241 360 270 363 357 314 380 312 412 294 495 346 559 380 659 394 819 433 959 399 1015 368 1072 352 1090 339 1108 341 1195 301 1232 314 1253 309 1347 335 1510 265 1660 293V550H-50Z"/>
+        <path fill="#453776" opacity=".76" d="M-50 340 76 375 95 389 143 397 225 432 350 385 374 390 438 370 609 439 846 453 1003 426 1098 395 1153 392 1197 365 1256 356 1374 310 1413 324 1548 289 1650 250V565H-50Z"/>
+        <path fill="url(#mq-haze)" d="M-60 346H1660V565H-60Z"/>
       </g>
-      <g class="typing">
-        <rect x="157" y="200" width="81" height="18" fill="#14142e"/>
-        <rect class="cursor" x="157" y="201" width="8" height="15" fill="#ffc491"/>
-      </g>
-      <path d="M13 235h411v9H13Z" fill="#6357ac"/>
-      <circle cx="218" cy="256" r="2.5" fill="#adadfa"/>
+      {city.map(([blocks,...windows],i)=><g class:list={[i===0 && 'far']}>
+        <path fill={['#584783','#332e68','#191c49'][i]} d={blocks}/>
+        {windows.map((d,k)=><path class:list={[k===i && 'twinkle']} d={d} stroke={light[k]} stroke-width={i===0?1.5:2.4} opacity={i===0 ? .45 : .76}/>)}
+        {i===1 && <>
+          <path fill="url(#mq-haze)" d="M0 484h1600v129H0Z"/>
+          <path d="M0 582H1600M0 586H1600" stroke="#211839" stroke-width="2"/>
+          <g class="train">
+            {range(4).map(i=><use href="#mq-car" x={i*140} y="560"/>)}
+            <ellipse cx="558" cy="575" rx="38" ry="12" fill="url(#mq-amber)"/>
+          </g>
+        </>}
+      </g>)}
+      <g stroke="#121329" fill="none" class="lines">
+        <path stroke-width="3" d="M-20 190Q177 284 406 155M-20 213Q194 318 406 155M1660 133q-132 130-340 124"/>
+        <path d="M-20 151Q209 267 406 155M1660 156q-150 140-340 101"/>
     </g>
-    <!-- Mechanical keyboard, mouse and coffee. -->
-    <path d="M233 547 735 529 846 623 125 649Z" fill="#171530" stroke="#8871bc" stroke-width="2"/>
-    <g transform="matrix(1 -.04 -.46 1 293 555)">
-      <rect y="6" width="285" height="64" rx="6" fill="#09091e" stroke="#9971da" stroke-width="2"/>
-      <rect width="285" height="64" rx="6" fill="#3d3263"/>
-      <path d="M6 2h273v46H6zM6 48h63v10H6zM195 48h84v10h-84z" fill="url(#key)"/>
-      <rect x="69" y="48" width="120" height="9" rx="3" fill="#958cc6"/>
-      <path fill="#ffb087" d="M252 24h24v8h-24zM5 1h13v7H5z"/>
-    </g>
-    <ellipse cx="664" cy="583" rx="53" ry="20" fill="#09091f"/>
-    <path d="M623 580c-2-52 57-50 77-9 9 21-12 24-33 24-29 1-42-2-44-15Z" fill="url(#plastic)" stroke="#aa83de" stroke-width="2"/>
-    <path d="M645 543q16 2 19 20" stroke="#0b0b21" stroke-width="3" fill="none"/>
-    <path d="M655 549l4 6" stroke="#faacd6" stroke-width="4" stroke-linecap="round"/>
-    <ellipse cx="145" cy="574" rx="87" ry="14" fill="#161430" opacity=".75"/>
-    <path d="M122 503q-53-17-46 20 6 28 45 28" fill="none" stroke="#34234e" stroke-width="15"/>
-    <path d="M105 492h93l-5 68q-3 24-80 10Z" fill="url(#plastic)" stroke="#bb88ce" stroke-width="2"/>
-    <ellipse cx="151" cy="492" rx="46" ry="9" fill="#2d1730" stroke="#ffc69e" stroke-width="3"/>
-    <path d="M144 528l-10 8 10 8m28-16 10 8-10 8m-10-21-9 26" fill="none" stroke="#e4c7ff" stroke-width="4"/>
-    <g fill="none" stroke="#ffe4ee" stroke-linecap="round" stroke-width="4">
-      <path class="steam" d="M140 474c20-22-28-24-2-50"/>
-      <path class="steam second" d="M164 470c17-19-16-25-1-40"/>
-    </g>
-
-    <!-- Window plant. -->
-    <ellipse cx="781" cy="535" rx="104" ry="15" fill="#1c1537" opacity=".7"/>
-    <g transform="translate(776 442)">
-      {[-64,-42,-18,4,27,52,78].map((angle,i) => (
-        <use href="#blade" transform={`rotate(${angle}) scale(${1+i%3*.18} ${.8+i%4*.27})`}/>
-      ))}
-    </g>
-    <path d="M705 420h145l-17 102q-5 23-112 9Z" fill="url(#plastic)" stroke="#e696a5" stroke-width="2"/>
-    <path d="M701 420q78 12 153 0v19q-75 14-153 0Z" fill="#493768"/>
-    <path d="M701 420q78 12 153 0" fill="none" stroke="#ffb08d" stroke-width="4"/>
-    <path d="M729 472l16 1m6 0h16m6 0h16m6 0 16-1" stroke="#a582c5" stroke-width="6"/>
-  </svg>
+    </svg>
+  </div>
+  <canvas aria-hidden="true"></canvas>
+  <div class="window" aria-hidden="true"></div>
+  <Workbench />
   <MotionButton {en} />
 </div>
+<script>
+  const scene = document.querySelector<HTMLElement>('.workspace')!;
+  const glass = scene.querySelector('canvas')!;
+  const ctx = glass.getContext('2d')!;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let frame = 0, last = 0, time = 0;
+  let aimX = 0, aimY = 0, dx = 0, dy = 0;
+  const drops = Array.from({length:360}, () => ({
+    x: Math.random(), y: Math.random(), speed: .5 + Math.random() * .9,
+    length: 5 + Math.random() * 18
+  }));
+
+  function paint(now:number) {
+    const dt = Math.min((now-last)/1000, .05);
+    last = now;
+    time += dt;
+    // Only move the scenery beyond the glass. All desk objects share one camera.
+    if (Math.abs(dx-aimX)+Math.abs(dy-aimY) > .02) {
+      const amount = 1-Math.exp(-5*dt);
+      dx += (aimX-dx)*amount;
+      dy += (aimY-dy)*amount;
+      scene.style.setProperty('--pan', dx.toFixed(2)+'px');
+      scene.style.setProperty('--tilt', dy.toFixed(2)+'px');
+    }
+    const {width:w,height:h} = glass;
+    ctx.clearRect(0,0,w,h);
+    const count = Math.min(drops.length, Math.round(w*.2));
+    ctx.strokeStyle = '#e2dbff';
+    for(let i=0;i<count;i++){
+      const d = drops[i];
+      const bead = i%3===0;
+      const t = d.y + time * d.speed * (bead ? .035 : .73);
+      const y = (t%1)*(h+55)-28;
+      const x = (d.x*w + Math.floor(t)*157 - y*(bead ? .025 : .19) + w)%w;
+      ctx.globalAlpha = bead ? .33 : .16;
+      ctx.lineWidth = bead ? 1.5 : .85;
+      ctx.beginPath();
+      if(bead){
+        ctx.ellipse(x,y,1,1.8,0,0,Math.PI);
+        ctx.moveTo(x,y-1);
+        ctx.globalAlpha *= .8;
+        ctx.lineTo(x+.15,y-1-d.length*.16);
+      } else {
+        ctx.moveTo(x,y);
+        ctx.lineTo(x+d.length*.19,y-d.length);
+      }
+      ctx.stroke();
+    }
+    frame = requestAnimationFrame(paint);
+  }
+
+  function sync() {
+    cancelAnimationFrame(frame);
+    if (reduced.matches) {
+      ctx.clearRect(0,0,glass.width,glass.height);
+      scene.style.removeProperty('--pan');
+      scene.style.removeProperty('--tilt');
+      aimX=aimY=dx=dy=0;
+    } else if (!document.hidden && scene.matches('.visible:not(.paused)')) {
+      last = performance.now();
+      frame = requestAnimationFrame(paint);
+    }
+  }
+  new ResizeObserver(() => {
+    glass.width = glass.clientWidth;
+    glass.height = glass.clientHeight;
+  }).observe(glass);
+  scene.parentElement!.addEventListener('pointermove', e => {
+    if(e.pointerType !== 'mouse' || reduced.matches || scene.classList.contains('paused')) return;
+    const rect = scene.getBoundingClientRect();
+    aimX = (e.clientX/rect.width-.5)*30;
+    aimY = ((e.clientY-rect.top)/rect.height-.5)*12;
+  });
+  scene.parentElement!.addEventListener('pointerleave', () => { aimX=aimY=0; });
+  new MutationObserver(sync).observe(scene,{attributes:true,attributeFilter:['class']});
+  reduced.addEventListener('change',sync);
+  document.addEventListener('visibilitychange',sync);
+  sync();
+</script>
 
 <style>
   .workspace {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: radial-gradient(ellipse at 75% 44%, #633477 0%, #251951 36%, transparent 69%);
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    --sill: 73%;
+    background: #100f20;
   }
-  .desk {
-    position: absolute;
-    width: min(62vw, 119svh, 1110px);
-    left: min(75%, 50% + 410px);
-    top: 46%;
-    transform: translate(-50%,-50%);
-    mask-image: linear-gradient(90deg, transparent, #000 23% 96%, transparent),
-                linear-gradient(transparent, #000 26% 82%, transparent);
-    mask-composite: intersect;
+  .panorama, canvas, .window {
+    position:absolute;
+    inset:0 0 auto;
+    width:100%;
+    height:var(--sill);
+    overflow:hidden;
   }
-  .steam { opacity: .42; }
-  @media (prefers-reduced-motion: no-preference) {
-    .steam { animation: rise 3.6s ease-in-out infinite; }
-    .second { animation-delay: -1.8s; }
-    .typing { animation: type-command 7s steps(9) infinite; }
-    .cursor { animation: glimmer 1.7s steps(2) infinite; }
-    .lights { animation: glimmer 5s ease-in-out infinite alternate; }
-    .clouds { animation: drift 22s ease-in-out infinite alternate; }
-    .birds { animation: fly 12s ease-in-out infinite alternate; }
-    .workspace:not(.visible) svg *, .paused svg * { animation-play-state: paused; }
+  .view { position:absolute; width:100%; height:100%; }
+  .moon {
+    position:absolute;
+    width:clamp(55px,5.7vw,115px);
+    aspect-ratio:1;
+    border-radius:50%;
+    top:27%;
+    left:74%;
+    background:linear-gradient(#fffbe4,#ffd6be);
+    box-shadow:0 0 22px #ffdfba99,0 0 95px 38px #ffa6b95c,0 0 0 15px #ffdda309,0 0 0 42px #ffd3b207;
   }
-  @keyframes rise {
-    0% { opacity: 0; transform: translateY(9px); }
-    42% { opacity: .66; }
-    100% { opacity: 0; transform: translate(7px,-22px); }
+  .window {
+    background:
+      linear-gradient(180deg,#08081cd9,transparent 28%, transparent 87%,#08091b80),
+      radial-gradient(ellipse 34% 80% at 50% 52%, #0b0c28f5 5%,#10112ee6 44%,#11112700 100%),
+      linear-gradient(90deg,#090b21aa,transparent 12% 88%,#08091f9c);
+    border-bottom:10px solid #111224;
+    box-shadow:inset 0 -3px 0 #706389;
   }
-  @keyframes type-command {
-    0%, 18%, 100% { transform: translateX(0); }
-    33%, 48% { transform: translateX(-72px); }
-    84% { transform: translateX(0); }
+  .window::before, .window::after {
+    content:'';
+    position:absolute;
+    inset:0 auto 0 12%;
+    width:clamp(10px,1.15vw,24px);
+    background:linear-gradient(90deg,#282649 10%,#0d0e22 10% 74%,#1d1c3b 75% 90%,#393254 92%);
+    box-shadow:2px 0 0 #cc97c65e,-2px 0 0 #968ff63d,0 0 17px #11112966;
   }
-  @keyframes glimmer { 50% { opacity: .1; } }
-  @keyframes drift { to { transform: translateX(-65px); } }
-  @keyframes fly { to { transform: translate(-125px,-33px); } }
-  @media (max-width: 1000px) {
-    .desk { left: 78%; }
+  .window::after { left:auto; right:12%; }
+  .lines {mask-image:linear-gradient(90deg,black 12%,transparent 25% 83%,black 88%)}
+  .night {opacity:.24}
+  .train {transform:translateX(375px)}
+  @media (prefers-reduced-motion:no-preference) {
+    .night {animation:evening 50s ease-in-out infinite alternate}
+    .cloud {animation:breeze 65s ease-in-out infinite alternate}
+    .train {animation:commute 26s linear infinite -8s}
+    .twinkle {animation:windows 4s ease-in-out infinite alternate}
+    .far .twinkle {animation-delay:-3s}
+    .hills {transform:translate(var(--pan,0px),var(--tilt,0px))}
+    .far {transform:translate(calc(var(--pan,0px)*.5),calc(var(--tilt,0px)*.5))}
+    .workspace:is(.paused,:not(.visible)) :global(*) {animation-play-state:paused !important}
   }
-  @media (max-width: 740px) {
-    .workspace {
-      position: relative;
-      flex: 1;
-      width: 100%;
-      min-height: 72vw;
-      background: none;
-    }
-    .desk {
-      width: 112vw;
-      left: 47%;
-      top: 48%;
-      mask-image: linear-gradient(transparent 3%, #000 28% 84%, transparent);
-    }
+  @keyframes evening { from {opacity:.08} to {opacity:.94} }
+  @keyframes breeze { to {transform:translateX(-100px)} }
+  @keyframes commute { from {transform:translateX(-570px)} to {transform:translateX(1700px)} }
+  @keyframes windows { to {opacity:.17} }
+  @media (max-width:740px) {
+    .workspace { --sill: calc(100% - 120px - 19vw); }
+    .moon {top:auto; bottom:29%; left:69%; width:10vw}
+    .lines {display:none}
+    .view {width:155%;left:-28%}
+    .window {background:linear-gradient(#090b24aa,#0b0d2bc2 58%,transparent 82%)}
+    .window::before { left:5% }
+    .window::after { right:5% }
+    .workspace :global(.motion) {bottom:116px;right:8px}
   }
 </style>

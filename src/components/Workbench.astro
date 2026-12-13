@@ -1,0 +1,231 @@
+---
+const keys = [
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,2],
+  [1.5,1,1,1,1,1,1,1,1,1,1,1,1,1.5],
+  [1.75,1,1,1,1,1,1,1,1,1,1,1,2.25],
+  [2.25,1,1,1,1,1,1,1,1,1,1,2.75],
+  [1.25,1.25,1.25,6.25,1,1,1,1,1],
+];
+// Project the keycaps onto the same plane as the table, horizon at y=460.
+function key(x:number,y:number,width:number) {
+  const point = (u:number,v:number) => {
+    const z=1/(1-v*.035-u*.005);
+    return Math.round(800+(220+u*17-v*22)*z)+' '+Math.round(460+(271+u*.72)*z);
+  };
+  return 'M'+[point(x,y),point(x+width,y),point(x+width,y+.78),point(x,y+.78)].join(' ')+'Z';
+}
+const books = ['#493961','#9a4756','#383a61'];
+const command = 'cargo run';
+---
+<div class="bench" aria-hidden="true">
+  <svg class="objects" viewBox="-800 160 3200 1080">
+    <defs>
+      <linearGradient id="wood" x2="0" y2="1">
+        <stop stop-color="#754469"/><stop offset=".065" stop-color="#402744"/>
+        <stop offset=".23" stop-color="#271a38"/><stop offset=".46" stop-color="#100f23"/>
+        <stop offset=".6" stop-color="#080912"/>
+      </linearGradient>
+      <radialGradient id="lamplight">
+        <stop stop-color="#ffedb6"/><stop offset=".28" stop-color="#ffaf53" stop-opacity=".79"/>
+        <stop offset="1" stop-color="#f06538" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="indigo">
+        <stop stop-color="#827aff" stop-opacity=".88"/><stop offset="1" stop-color="#4948ec" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="ceramic">
+        <stop stop-color="#fcac66"/><stop offset=".06" stop-color="#c35d4e"/><stop offset=".29" stop-color="#673046"/>
+        <stop offset=".8" stop-color="#281c3b"/><stop offset=".98" stop-color="#504778"/>
+      </linearGradient>
+      <linearGradient id="brass" x1="0" y1="0" x2=".8" y2=".33">
+        <stop stop-color="#472840"/><stop offset=".33" stop-color="#ac5860"/>
+        <stop offset=".52" stop-color="#fca467"/><stop offset=".64" stop-color="#8d3d45"/><stop offset="1" stop-color="#371c3d"/>
+      </linearGradient>
+      <linearGradient id="metal">
+        <stop stop-color="#7161a6"/><stop offset=".1" stop-color="#29254a"/>
+        <stop offset=".75" stop-color="#0e1026"/><stop offset=".98" stop-color="#46427d"/>
+      </linearGradient>
+      <linearGradient id="leaf">
+        <stop stop-color="#7770bd"/><stop offset=".22" stop-color="#303763"/><stop offset="1" stop-color="#11152f"/>
+      </linearGradient>
+      <linearGradient id="beam" x1=".4" y1="0" x2=".6" y2="1">
+        <stop stop-color="#ffd384" stop-opacity=".55"/><stop offset="1" stop-color="#ff8858" stop-opacity=".02"/>
+      </linearGradient>
+      <path id="frond" d="M0 0Q-36-60 9-125Q20-54 0 0" fill="url(#leaf)" stroke="#444577"/>
+    </defs>
+    <!-- Reflected window, varnish and the narrow strip of light along the back edge. -->
+    <path fill="url(#wood)" d="M-800 660H2400V1240H-800Z"/>
+    <path stroke="#eca3a9" stroke-width="2" d="M-800 660H2400"/>
+    <path opacity=".33" fill="#a6708f" d="M0 681H1600L1120 684H380ZM0 729H679L0 731ZM1230 743H1600V746ZM0 802H1600L364 804Z"/>
+    {Array.from({length:70},(_,i)=><path stroke={i%2?'#fbb1ac':'#050819'} opacity=".09" d={`M${i*337%1721-166} ${667+(i*67%184)}h${42+i*77%154}`}/>)}
+    <g class="warm">
+      <ellipse cx="341" cy="706" rx="416" ry="116" fill="url(#lamplight)" opacity=".82"/>
+      <path d="M273 417 140 725Q373 775 624 705L379 374Z" fill="url(#beam)"/>
+      <ellipse cx="328" cy="431" rx="168" ry="168" fill="url(#lamplight)" opacity=".63"/>
+      <!-- Adjustable drafting lamp. -->
+      <ellipse cx="151" cy="707" rx="124" ry="17" fill="#180f25" opacity=".71"/>
+      <ellipse cx="153" cy="694" rx="88" ry="15" fill="#110d1c" stroke="#ee8056" stroke-width="2"/>
+      <path d="M65 693q8-23 88-23t88 23q-79 20-176 0" fill="#492337"/>
+      <path d="M148 678 70 410 261 304M166 676 89 418 273 316" fill="none" stroke="#19132a" stroke-width="11"/>
+      <path d="M171 675 94 420 275 319M152 661 82 421" fill="none" stroke="#ed875a" stroke-width="3"/>
+      <path d="M103 687Q-3 434 76 417T265 309" fill="none" stroke="#181323" stroke-width="4"/>
+      <circle cx="80" cy="414" r="21" fill="#171225" stroke="#ac5661" stroke-width="4"/>
+      <circle cx="80" cy="414" r="8" fill="url(#brass)"/>
+      <g transform="translate(324 399) rotate(-25)">
+        <rect x="-29" y="-121" width="58" height="81" rx="14" fill="url(#brass)" stroke="#efa36a" stroke-width="2"/>
+        <path d="M-85 0Q-66-86 0-86T85 0Z" fill="url(#brass)" stroke="#fb9965" stroke-width="2"/>
+        <path d="M-70-29q26-55 79-52" fill="none" stroke="#ffc58b" stroke-width="3" opacity=".52"/>
+        <ellipse rx="86" ry="19" fill="#ffcc74" stroke="#ff995c" stroke-width="5"/>
+        <ellipse rx="73" ry="15" fill="#fff2b8"/>
+        <circle cy="4" r="17" fill="#fff8d4"/>
+        <ellipse cy="15" rx="112" ry="64" fill="url(#lamplight)" opacity=".5"/>
+      </g>
+      <!-- Books and coffee. -->
+      <ellipse cx="151" cy="763" rx="217" ry="18" fill="#0e0c20" opacity=".77"/>
+      {books.map((color,i)=><g transform={`translate(${i*14-42} ${738-i*27}) skewX(-4)`}>
+        <path d="M0 0 55-25H251L196 0Z" fill={i===2?'#bf6f54':color}/>
+        <path d="M190 0 250-25v25l-60 25Z" fill="#f5b97c" stroke={color} stroke-width="4"/>
+        <path d="M195 8 245-14M195 17 245-5" fill="none" stroke="#c77955"/>
+        <rect width="193" height="26" rx="5" fill={color}/>
+        <path stroke="#dd9364" stroke-width="3" d="M125 3v20m7-20v20m34-20v20"/>
+      </g>)}
+      <ellipse cx="419" cy="749" rx="129" ry="20" fill="#21142e" opacity=".78"/>
+      <path d="M341 662Q281 641 299 690 307 713 343 716" fill="none" stroke="#ffac6a" stroke-width="17"/>
+      <path d="M341 662Q281 641 299 690 307 713 343 716" fill="none" stroke="#9c4040" stroke-width="12"/>
+      <path d="M326 639H435L429 726Q427 751 380 751T332 726Z" fill="url(#ceramic)"/>
+      <ellipse cx="380" cy="639" rx="54" ry="12" fill="#7e3d39" stroke="#ffb878" stroke-width="4"/>
+      <ellipse cx="380" cy="642" rx="48" ry="8" fill="#291325"/>
+      <path d="M344 643q23 7 56 4" fill="none" stroke="#d06d47" stroke-width="2"/>
+      <path d="m371 682-12 11 12 11m28-22 12 11-12 11m-10-28-10 34" fill="none" stroke="#ffc69c" stroke-width="4" stroke-linecap="round"/>
+      <g fill="none" stroke="#fff2c8" stroke-linecap="round">
+        {[0,1,2].map(i=><path class="steam" style={`animation-delay:-${i*1.9}s`} stroke-width={i===1?5:3} d={`M${364+i*17} 640c22-40-38-54-4-90s-24-63-8-97`}/>)}
+      </g>
+    </g>
+    <g class="cool">
+      <ellipse class="reflection" cx="1263" cy="716" rx="430" ry="106" fill="url(#indigo)"/>
+      <ellipse cx="1326" cy="700" rx="224" ry="18" fill="#09081a" opacity=".75"/>
+      <path d="M1311 568Q1291 682 1355 685T1574 658M1252 602Q1221 674 1157 678T983 655" stroke="#141326" stroke-width="6" fill="none"/>
+      <path d="M1194 683 1360 694 1408 727 1140 705Z" fill="#544b89" stroke="#aba4f7" stroke-width="2"/>
+      <path d="M1140 705 1408 727v7l-268-22Z" fill="#10112e"/>
+      <path d="M1249 610H1320L1314 705 1232 699Z" fill="url(#metal)"/>
+      <!-- Keyboard. -->
+      <g class="keys">
+      <path d="M979 704 1403 741 1530 898 854 802Z" fill="#14132f" stroke="#6a519e" stroke-width="2"/>
+      <path d="M1013 721 1324 755 1298 847 924 795Z" fill="#090c28" stroke="#59558e" stroke-width="5"/>
+      {keys.map((row,y)=>row.map((size,i)=>{
+        const d=key(row.slice(0,i).reduce((a,b)=>a+b,0),y,size-.12);
+        return <g>
+          <path d={d} transform="translate(0 5)" fill="#413e83"/>
+          <path d={d} fill={(!i&&!y)||(y===2&&i===12)?'#ff967e':(y===4||!i||size>1)?'#9287dc':'#5a5998'} stroke="#b3afff" stroke-width=".75"/>
+        </g>
+      }))}
+      <ellipse cx="1399" cy="796" rx="54" ry="15" fill="#0b0b21"/>
+      <path d="M1357 770c15-49 73-29 82 9 6 30-98 25-82-9" fill="url(#metal)" stroke="#8980d1" stroke-width="2"/>
+      <path d="m1383 744 10 19" stroke="#11102d" stroke-width="3"/>
+      <path d="m1387 750 3 6" stroke="#f8969a" stroke-width="4"/>
+      </g>
+      <!-- Potted plant on the far edge. -->
+      <ellipse cx="1562" cy="733" rx="100" ry="15" fill="#161428"/>
+      <g transform="translate(1561 637)">
+        {[-55,-29,-14,4,19,39,61].map((a,i)=><use href="#frond" transform={`rotate(${a}) scale(${1+i%2*.4} ${.87+i%4*.27})`}/>)}
+      </g>
+      <path d="M1491 617H1630L1616 727Q1559 746 1508 727Z" fill="url(#metal)" stroke="#6d60aa" stroke-width="2"/>
+      <path d="M1491 617Q1560 630 1630 617" stroke="#a690e3" stroke-width="6" fill="none"/>
+    </g>
+  </svg>
+  <svg class="monitor" viewBox="0 0 420 266">
+    <defs>
+      <linearGradient id="lcd" x2=".92" y2="1">
+        <stop stop-color="#282b5e"/><stop offset=".55" stop-color="#161932"/><stop offset="1" stop-color="#292450"/>
+      </linearGradient>
+    </defs>
+    <rect x="1" y="1" width="418" height="264" rx="10" fill="#0b0c1c" stroke="#9385ce" stroke-width="2"/>
+    <rect x="11" y="11" width="398" height="232" rx="4" fill="url(#lcd)"/>
+    <path d="M11 37H409M50 37v162M11 199H409" stroke="#565480"/>
+    <circle cx="24" cy="24" r="3.6" fill="#ff9283"/>
+    <circle cx="37" cy="24" r="3.6" fill="#ffcf86"/>
+    <circle cx="50" cy="24" r="3.6" fill="#79dcca"/>
+    <path d="M78 37h82" stroke="#be9aff" stroke-width="2"/>
+    <g fill="#ccc2ff" font-family="Consolas,monospace" font-size="12">
+      <text x="89" y="28">main.rs</text>
+      <text x="179" y="28" opacity=".6">Cargo.toml</text>
+      <text x="353" y="28">M4QSZ</text>
+      {Array.from({length:7},(_,i)=><text x="27" y={62+i*20} opacity=".6">{i+1}</text>)}
+    </g>
+    <g font-family="Consolas,monospace" font-size="16" fill="#ede4ff">
+      <text x="69" y="62"><tspan fill="#ff92cc">fn </tspan><tspan fill="#85e0ff">main</tspan>{'() {'}</text>
+      <text x="94" y="82"><tspan fill="#ff92cc">let </tspan>apps = [</text>
+      <text x="118" y="102" fill="#ffca90">"Cockpit", "Cluster",</text>
+      <text x="118" y="122" fill="#ffca90">"Kepler", "Tess"</text>
+      <text x="94" y="142">];</text>
+      <text x="94" y="162"><tspan fill="#85e0ff">println!</tspan>{'("'}<tspan fill="#ffc09d">{'{apps:?}'}</tspan>{'");'}</text>
+      <text x="69" y="182">{'}'}</text>
+      <text x="26" y="225" fill="#85e3c5">~/dev ❯</text>
+      <svg x="108" y="207" width="90" height="25">
+        <text class="command" y="18" textLength="90" lengthAdjust="spacingAndGlyphs">{command}</text>
+      </svg>
+      <g class="typing"><rect class="caret" x="198" y="212" width="9" height="16" fill="#ffe1ab"/></g>
+    </g>
+    <path d="M11 237H409V243H11Z" fill="#7464c9"/>
+    <circle cx="210" cy="254" r="2.1" fill="#c5bdfd"/>
+  </svg>
+</div>
+<style>
+  /* The back edge of the table is the shared anchor at y=660. */
+  .bench {
+    position:absolute;
+    width:min(100%,190svh,2140px);
+    aspect-ratio:1600/1080;
+    top:var(--sill);
+    left:50%;
+    transform:translateX(-50%);
+    container-type:inline-size;
+  }
+  .objects { position:absolute; width:200%; left:-50%; top:-46.2963%; }
+  .monitor {
+    position:absolute;
+    width:26.25%;
+    left:67.5%;
+    top:-27.78%;
+    transform-origin:50% 37.6%;
+    transform:perspective(65cqw) rotateY(-24deg);
+    box-shadow:6px 0 #131328, 8px -1px #554e82, 0 6px 34px #30258d99;
+    border-radius:3%;
+  }
+  .steam { opacity:.22; }
+  @media (prefers-reduced-motion:no-preference) {
+    .steam {stroke-dasharray:85 210; animation:vapor 5.7s ease-out infinite}
+    .command {animation:command 9s steps(9) infinite -8s}
+    .typing {animation:position 9s steps(9) infinite -8s}
+    .caret {animation:blink 1.2s steps(1) infinite}
+    .reflection {animation:lit 9s ease-in-out infinite -8s}
+  }
+  @keyframes vapor {
+    0% {stroke-dashoffset:85;opacity:0}
+    25% {opacity:.46}
+    100% {stroke-dashoffset:-160;opacity:0;transform:translateX(18px)}
+  }
+  @keyframes command {0% {clip-path:inset(0 90px 0 0)}
+    18%,71% {clip-path:inset(0)}
+    71.01%,100% {clip-path:inset(0 90px 0 0)}}
+  @keyframes position {
+    0% {transform:translateX(-90px)}
+    18%,71% {transform:translateX(0)}
+    71.01%,100% {transform:translateX(-90px)}
+  }
+  @keyframes blink {50% {opacity:0}}
+  @keyframes lit {0%,100% {opacity:.56} 22%,32% {opacity:.92} 50% {opacity:.7}}
+  @media (min-width:741px) {
+    .keys {transform:translate(407px,127px) scale(.76,.84)}
+  }
+  @media (min-width:741px) and (max-width:1000px) {
+    .monitor {left:71%}
+    .cool {transform:translateX(56px)}
+    .warm {transform:translateX(-56px)}
+  }
+  @media (max-width:740px) {
+    .bench {width:133%}
+    .warm {transform:translateX(196px)}
+    .cool {transform:translateX(-220px)}
+    .monitor {left:53.75%}
+  }
+</style>

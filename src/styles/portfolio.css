@@ -4,14 +4,19 @@
   display: grid;
   align-items: center;
   min-height: max(730px, 100svh);
-  padding: 120px 0 176px;
+  padding: 110px 0 32svh;
   overflow: clip;
   background: linear-gradient(180deg, #08091b, #10102c 55%, var(--bg));
 }
 .intro {
   position: relative;
   z-index: 1;
+  text-align: center;
+  text-shadow: 0 3px 22px #0b0c29a3;
 }
+.intro :is(.available,.profession,p) { margin-inline: auto; }
+.intro :is(.intro-actions,.social) { justify-content: center; }
+.intro-actions { text-shadow: none; }
 .available,
 .social,
 .social span,
@@ -66,7 +71,7 @@
   font-size: clamp(1.06rem, 1.3vw, 1.32rem);
   line-height: 1.55;
   color: #dbdae7;
-  max-width: min(36vw, 41ch);
+  max-width: min(34vw, 41ch);
   margin: 23px 0 32px;
   text-wrap: balance;
 }
@@ -110,7 +115,7 @@
 }
 .dock {
   position: absolute;
-  bottom: clamp(28px, 5.6vh, 72px);
+  bottom: clamp(26px, 4vh, 64px);
   justify-self: center;
   display: flex;
   align-items: center;
@@ -299,7 +304,7 @@
 }
 @media (max-width: 1100px) {
   .intro p {
-    max-width: 43vw;
+    max-width: 38vw;
   }
   .skills {
     gap: 4%;
@@ -332,10 +337,11 @@
     flex-direction: column;
     justify-content: flex-start;
     min-height: max(810px, 100svh);
-    padding: 105px 0 0;
+    padding: 100px 0 0;
   }
   .intro {
     text-align: center;
+    margin-bottom: max(225px, 58vw);
   }
   .available,
   .profession,
@@ -375,6 +381,7 @@
   .dock {
     position: relative;
     bottom: auto;
+    margin-top: auto;
     margin-bottom: 22px;
     padding: 12px 5px 10px;
     background: #1616268c;
