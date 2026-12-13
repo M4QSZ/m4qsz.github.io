@@ -1,0 +1,919 @@
+/* Mini-Miguel 1:1 Nano Banana articulated SVG mascot + natural states + top-layer chat */
+
+.mm-visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+:root {
+  --mm-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* =========================================================================
+   CORNER-DOCKED ASSISTANT LAUNCHER (flush bottom-right)
+   ========================================================================= */
+.mm-dock {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  z-index: 65;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.mm-dock > * {
+  pointer-events: auto;
+}
+
+/* Subtle greeting speech bubble next to the corner avatar */
+.mm-peek {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  margin-bottom: 58px;
+  padding: 9px 10px 9px 14px;
+  border-radius: 18px 18px 4px 18px;
+  border: 1px solid rgba(191, 175, 255, 0.32);
+  background: linear-gradient(145deg, rgba(28, 28, 56, 0.92), rgba(13, 14, 29, 0.92));
+  backdrop-filter: blur(22px);
+  box-shadow:
+    0 14px 36px rgba(4, 5, 16, 0.58),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: var(--ink);
+  font-size: 0.84rem;
+  line-height: 1.35;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px) scale(0.92);
+  transform-origin: bottom right;
+  transition: opacity 0.24s ease-out, visibility 0.24s ease-out, transform 0.38s cubic-bezier(0.34, 1.48, 0.64, 1);
+  transition-timing-function: ease-out, ease-out, cubic-bezier(0.34, 1.48, 0.64, 1);
+  transition-timing-function: ease-out, ease-out, linear(0, 0.012 0.7%, 0.049 1.5%, 0.21 3.4%, 0.879 9.5%, 1.092 12.1%, 1.198 14.3%, 1.224 15.6%, 1.226 17%, 1.202 18.7%, 1.044 26.2%, 0.985 30.2%, 0.962 33.7%, 0.964 37.5%, 1.005 49.4%, 1.009 55.6%, 0.998 71.5%, 1);
+}
+
+.mm-peek[data-visible="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+}
+
+.mm-peek-trigger {
+  background: none;
+  border: 0;
+  padding: 2px 4px;
+  border-radius: 8px;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  font-weight: 500;
+  transition: color 0.16s ease, transform 0.14s ease;
+}
+
+.mm-peek-trigger:hover {
+  color: #ffffff;
+}
+
+.mm-peek-trigger:active {
+  transform: scale(0.97);
+}
+
+.mm-peek-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.mm-peek-trigger strong {
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+.mm-peek-dismiss {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  min-height: 26px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.78rem;
+  line-height: 1;
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+
+.mm-peek-dismiss:hover {
+  background: rgba(191, 175, 255, 0.2);
+  color: var(--ink);
+}
+
+.mm-peek-dismiss:active {
+  transform: scale(0.92);
+}
+
+.mm-peek-dismiss:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Flush bottom-right corner mascot launcher */
+.mm-launcher {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  width: 126px;
+  height: 136px;
+  padding: 0 2px 0 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 28px 0 0 0;
+  transform-origin: bottom right;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.34s cubic-bezier(0.34, 1.48, 0.64, 1), filter 0.22s ease;
+  transition-timing-function: cubic-bezier(0.34, 1.48, 0.64, 1), ease;
+  transition-timing-function: linear(0, 0.012 0.7%, 0.049 1.5%, 0.21 3.4%, 0.879 9.5%, 1.092 12.1%, 1.198 14.3%, 1.224 15.6%, 1.226 17%, 1.202 18.7%, 1.044 26.2%, 0.985 30.2%, 0.962 33.7%, 0.964 37.5%, 1.005 49.4%, 1.009 55.6%, 0.998 71.5%, 1), ease;
+}
+
+.mm-launcher::before {
+  content: '';
+  position: absolute;
+  inset: 22px 4px -6px 14px;
+  border-radius: 50% 42% 0 42%;
+  background: radial-gradient(circle at 58% 64%, rgba(191, 175, 255, 0.22), rgba(137, 219, 213, 0.09) 50%, transparent 76%);
+  filter: blur(10px);
+  opacity: 0.82;
+  transition: opacity 0.24s ease, transform 0.34s var(--mm-ease);
+}
+
+.mm-launcher:hover {
+  transform: scale(1.045);
+}
+
+.mm-launcher:hover::before {
+  opacity: 1;
+  transform: scale(1.08);
+}
+
+.mm-launcher:active {
+  transform: scale(0.97);
+}
+
+.mm-launcher:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+
+.mm-launcher .mm-svg {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 124px;
+  height: 135px;
+  transform: translateY(4px);
+  overflow: visible;
+  filter: drop-shadow(-4px -4px 16px rgba(4, 5, 16, 0.62));
+  transition: filter 0.22s ease;
+}
+
+.mm-launcher:hover .mm-svg {
+  filter: drop-shadow(-4px -4px 20px rgba(10, 8, 30, 0.72)) drop-shadow(0 0 14px rgba(191, 175, 255, 0.28));
+}
+
+/* Compact online indicator tucked into bottom-right corner */
+.mm-status-dot {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 2;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #70e5af;
+  border: 2px solid #0e101f;
+  box-shadow: 0 0 0 2px rgba(112, 229, 175, 0.2), 0 0 8px rgba(112, 229, 175, 0.65);
+  transition: background-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.mm-root[data-state="sleepy"] .mm-status-dot {
+  background: #b8a8ff;
+  box-shadow: 0 0 0 2px rgba(184, 168, 255, 0.2), 0 0 8px rgba(184, 168, 255, 0.55);
+}
+
+.mm-launcher[aria-expanded="true"] .mm-svg {
+  filter: drop-shadow(0 12px 22px rgba(6, 8, 22, 0.72)) drop-shadow(0 0 16px rgba(137, 219, 213, 0.34));
+}
+
+/* =========================================================================
+   ORGANIC 512x512 ARTICULATED RIG (physics CSS vars + smooth state blends)
+   ========================================================================= */
+.mm-rig {
+  transform-box: fill-box;
+  transform-origin: 54% 94%;
+  transform: translateY(var(--mm-breath-y, 0px)) scale(var(--mm-sx, 1), var(--mm-sy, 1));
+}
+
+.mm-head {
+  transform-origin: 262px 362px;
+  transform: translate(var(--mm-hx, 0px), var(--mm-hy, 0px)) rotate(var(--mm-hrot, 0deg));
+}
+
+.mm-wave-arm {
+  transform-origin: 164px 430px;
+  transform: rotate(var(--mm-arm-rot, 0deg));
+}
+
+.mm-hand {
+  transform-origin: 116px 384px;
+  transform: rotate(var(--mm-hand-rot, 0deg));
+}
+
+.mm-pupil {
+  transform: translate(var(--mm-px, 0px), var(--mm-py, 0px));
+}
+
+.mm-lid-l {
+  transform-origin: 197px 224px;
+  transform: scaleY(var(--mm-lid, 0));
+  opacity: var(--mm-lid-op, 0);
+}
+
+.mm-lid-r {
+  transform-origin: 314px 212px;
+  transform: scaleY(var(--mm-lid, 0));
+  opacity: var(--mm-lid-op, 0);
+}
+
+/* Smooth cross-fade for natural expression states (zero harsh snapping!) */
+.mm-eyes-open,
+.mm-eyes-happy,
+.mm-mouth-mask,
+.mm-mouth-open,
+.mm-mouth-talk,
+.mm-mouth-think,
+.mm-fx-sparkles,
+.mm-fx-question,
+.mm-fx-code,
+.mm-fx-heart,
+.mm-fx-zzz {
+  transition: opacity 0.22s ease, transform 0.3s var(--mm-ease);
+}
+
+.mm-eyes-happy,
+.mm-mouth-mask,
+.mm-mouth-open,
+.mm-mouth-talk,
+.mm-mouth-think,
+.mm-fx-sparkles,
+.mm-fx-question,
+.mm-fx-code,
+.mm-fx-heart,
+.mm-fx-zzz {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mm-lens-glint {
+  opacity: 0;
+  transform: translateX(-116px);
+}
+
+/* Mood: HAPPY */
+[data-mood="happy"] .mm-eyes-open {
+  opacity: 0;
+}
+[data-mood="happy"] .mm-eyes-happy {
+  opacity: 1;
+}
+[data-mood="happy"] .mm-mouth-mask,
+[data-mood="happy"] .mm-mouth-open {
+  opacity: 1;
+}
+[data-mood="happy"] .mm-fx-sparkles {
+  opacity: 1;
+}
+
+/* Mood: THINKING */
+[data-mood="thinking"] .mm-mouth-mask,
+[data-mood="thinking"] .mm-mouth-think {
+  opacity: 1;
+}
+[data-mood="thinking"] .mm-fx-question {
+  opacity: 1;
+}
+
+/* Mood: CODING */
+[data-mood="coding"] .mm-fx-code {
+  opacity: 1;
+}
+
+/* Mood: SLEEPY */
+[data-mood="sleepy"] .mm-fx-zzz {
+  opacity: 1;
+}
+
+/* Boop / pet heart reaction */
+[data-heart="true"] .mm-fx-heart {
+  opacity: 1;
+}
+
+/* Organic syllable speaking mouth (scaleY driven smoothly by JS cadence var --mm-mouth-open) */
+[data-speaking="true"] .mm-mouth-open,
+[data-speaking="true"] .mm-mouth-think {
+  opacity: 0;
+}
+[data-speaking="true"] .mm-mouth-mask,
+[data-speaking="true"] .mm-mouth-talk {
+  opacity: 1;
+}
+.mm-mouth-talk {
+  transform-origin: 258px 322px;
+  transform: scaleY(var(--mm-talk-sy, 0.72));
+  transition: opacity 0.14s ease, transform 0.08s ease-out;
+}
+
+/* Keyframes opted-in strictly when user allows motion and animations aren't paused */
+@media (prefers-reduced-motion: no-preference) {
+  .mm-root:not(.mm-paused) [data-mood="happy"] .mm-spark-1 {
+    animation: mm-sparkle 1.35s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .mm-root:not(.mm-paused) [data-mood="happy"] .mm-spark-2 {
+    animation: mm-sparkle 1.35s ease-in-out 0.28s infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .mm-root:not(.mm-paused) [data-mood="happy"] .mm-spark-3 {
+    animation: mm-sparkle 1.35s ease-in-out 0.56s infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .mm-root:not(.mm-paused) [data-mood="thinking"] .mm-fx-question {
+    animation: mm-question-bob 1.25s ease-in-out infinite alternate;
+  }
+
+  .mm-root:not(.mm-paused) [data-mood="coding"] .mm-lens-glint {
+    animation: mm-glint-sweep 1.2s ease-in-out 2;
+  }
+  .mm-root:not(.mm-paused) [data-mood="coding"] .mm-fx-code {
+    animation: mm-code-float 1.6s ease-in-out infinite alternate;
+  }
+
+  .mm-root:not(.mm-paused) [data-heart="true"] .mm-fx-heart {
+    animation: mm-heart-rise 1.05s var(--mm-ease) forwards;
+  }
+
+  .mm-root:not(.mm-paused) [data-mood="sleepy"] .mm-z-1 {
+    animation: mm-zzz 2.4s ease-in-out infinite;
+  }
+  .mm-root:not(.mm-paused) [data-mood="sleepy"] .mm-z-2 {
+    animation: mm-zzz 2.4s ease-in-out 0.7s infinite;
+  }
+}
+
+@keyframes mm-sparkle {
+  0%, 100% { transform: scale(0.72) rotate(0deg); opacity: 0.55; }
+  50% { transform: scale(1.16) rotate(12deg); opacity: 1; }
+}
+
+@keyframes mm-question-bob {
+  from { transform: translate(64px, 58px) rotate(-5deg); }
+  to { transform: translate(64px, 44px) rotate(5deg); }
+}
+
+@keyframes mm-glint-sweep {
+  0% { transform: translateX(-116px); opacity: 0; }
+  18% { opacity: 0.95; }
+  80% { opacity: 0.95; }
+  100% { transform: translateX(134px); opacity: 0; }
+}
+
+@keyframes mm-code-float {
+  from { transform: translate(368px, 62px); }
+  to { transform: translate(368px, 48px); }
+}
+
+@keyframes mm-heart-rise {
+  0% { transform: translate(396px, 122px) scale(0.4) rotate(-8deg); opacity: 0; }
+  22% { transform: translate(404px, 98px) scale(1.08) rotate(8deg); opacity: 1; }
+  80% { transform: translate(414px, 64px) scale(1) rotate(12deg); opacity: 0.95; }
+  100% { transform: translate(420px, 48px) scale(0.8) rotate(16deg); opacity: 0; }
+}
+
+@keyframes mm-zzz {
+  0% { transform: translate(0, 6px) scale(0.84); opacity: 0.25; }
+  50% { transform: translate(6px, -6px) scale(1.04); opacity: 0.95; }
+  100% { transform: translate(12px, -16px) scale(0.9); opacity: 0.15; }
+}
+
+/* =========================================================================
+   TOP-LAYER CHAT POPOVER PANEL (twilight glass matching portfolio .dock)
+   ========================================================================= */
+@supports not selector(:popover-open) {
+  .mm-panel[popover]:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+.mm-panel[popover] {
+  position: fixed;
+  inset: auto 12px 140px auto;
+  margin: 0;
+  padding: 0;
+  width: min(398px, calc(100vw - 24px));
+  max-height: min(560px, calc(100dvh - 160px));
+  border-radius: 26px;
+  border: 1px solid rgba(191, 175, 255, 0.26);
+  background: linear-gradient(155deg, rgba(25, 25, 54, 0.92), rgba(11, 12, 26, 0.95) 68%, rgba(16, 15, 34, 0.96));
+  color: var(--ink);
+  backdrop-filter: blur(28px);
+  box-shadow:
+    0 24px 72px rgba(2, 3, 14, 0.78),
+    0 0 36px rgba(162, 132, 255, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  flex-direction: column;
+  transform-origin: bottom right;
+
+  /* Base (closed/exit) state */
+  opacity: 0;
+  /* Inline linear() after cubic-bezier fallback; never apply bounce easing to opacity */
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.24s, 0.38s, 0.28s, 0.28s;
+  transition-timing-function: ease-out, cubic-bezier(0.34, 1.48, 0.64, 1), ease-out, ease-out;
+  transition-timing-function: ease-out, linear(0, 0.012 0.7%, 0.049 1.5%, 0.21 3.4%, 0.879 9.5%, 1.092 12.1%, 1.198 14.3%, 1.224 15.6%, 1.226 17%, 1.202 18.7%, 1.044 26.2%, 0.985 30.2%, 0.962 33.7%, 0.964 37.5%, 1.005 49.4%, 1.009 55.6%, 0.998 71.5%, 1), ease-out, ease-out;
+  /* Separate after transition properties so shorthand doesn't reset or break older browsers */
+  transition-behavior: allow-discrete;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(16px) scale(0.92);
+  }
+}
+
+.mm-panel[popover]:is(:popover-open, .\:popover-open) {
+  display: flex;
+}
+
+.mm-panel[popover]:is(:popover-open, .\:popover-open):where(:not([data-closing])) {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(0) scale(1);
+
+    @starting-style {
+      transform: translateY(16px) scale(0.92);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-panel[popover] {
+    transition-duration: 0.1s;
+    transition-timing-function: ease-out;
+  }
+  .mm-peek {
+    transition: opacity 0.1s ease-out, visibility 0.1s ease-out;
+    transform: none;
+  }
+  .mm-launcher {
+    transition: none;
+  }
+}
+
+/* Header */
+.mm-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(100deg, rgba(191, 175, 255, 0.13), rgba(137, 219, 213, 0.06) 65%, transparent);
+}
+
+.mm-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mm-avatar-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  padding: 2px;
+  border-radius: 17px;
+  border: 1px solid rgba(191, 175, 255, 0.34);
+  background: radial-gradient(circle at 50% 42%, rgba(191, 175, 255, 0.22), rgba(16, 17, 36, 0.9));
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.24s cubic-bezier(0.34, 1.48, 0.64, 1), border-color 0.18s ease;
+}
+
+.mm-avatar-btn:hover {
+  transform: scale(1.06);
+  border-color: var(--forest-mint);
+}
+
+.mm-avatar-btn:active {
+  transform: scale(0.95);
+}
+
+.mm-avatar-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.mm-avatar-btn .mm-svg {
+  width: 50px;
+  height: 50px;
+}
+
+.mm-title-wrap {
+  min-width: 0;
+}
+
+.mm-title {
+  margin: 0;
+  font: 700 1.02rem / 1.2 'Manrope', sans-serif;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mm-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #70e5af;
+  box-shadow: 0 0 0 3px rgba(112, 229, 175, 0.18), 0 0 10px rgba(112, 229, 175, 0.72);
+  flex: none;
+}
+
+.mm-subtitle {
+  margin: 3px 0 0;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mm-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.mm-icon-btn {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.mm-icon-btn:hover {
+  background: rgba(191, 175, 255, 0.18);
+  border-color: rgba(191, 175, 255, 0.44);
+  color: var(--ink);
+}
+
+.mm-icon-btn:active {
+  transform: scale(0.93);
+}
+
+.mm-icon-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Message log */
+.mm-messages {
+  flex: 1;
+  min-height: 205px;
+  max-height: 350px;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(191, 175, 255, 0.28) transparent;
+}
+
+.mm-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 90%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mm-msg {
+    animation: mm-msg-in 0.24s var(--mm-ease) both;
+  }
+}
+
+@keyframes mm-msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.mm-msg--bot {
+  align-self: flex-start;
+}
+
+.mm-msg--user {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.mm-bubble {
+  padding: 11px 14px;
+  border-radius: 18px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin: 0;
+  word-wrap: break-word;
+}
+
+.mm-msg--bot .mm-bubble {
+  background: rgba(31, 33, 62, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-bottom-left-radius: 5px;
+  color: #f0effa;
+}
+
+.mm-msg--user .mm-bubble {
+  background: linear-gradient(120deg, #cfc1ff, #a392ff);
+  color: #100c20;
+  font-weight: 600;
+  border-bottom-right-radius: 5px;
+}
+
+/* Action link pills inside bot replies */
+.mm-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.mm-link-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 5px 12px;
+  border-radius: 99px;
+  border: 1px solid rgba(191, 175, 255, 0.36);
+  background: rgba(191, 175, 255, 0.12);
+  color: var(--accent-strong);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.mm-link-pill:hover {
+  background: rgba(191, 175, 255, 0.24);
+  border-color: var(--accent);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.mm-link-pill:active {
+  transform: scale(0.96);
+}
+
+.mm-link-pill:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Contextual follow-up chips */
+.mm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 0 16px 12px;
+}
+
+.mm-chip {
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.mm-chip:hover {
+  background: rgba(137, 219, 213, 0.15);
+  border-color: rgba(137, 219, 213, 0.5);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.mm-chip:active {
+  transform: scale(0.96);
+}
+
+.mm-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Typing dots (purely visual, aria-hidden) */
+.mm-typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 11px 15px;
+  border-radius: 18px 18px 18px 5px;
+  background: rgba(31, 33, 62, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  align-self: flex-start;
+}
+
+.mm-typing span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mm-typing span {
+    animation: mm-dot 0.9s ease-in-out infinite;
+  }
+  .mm-typing span:nth-child(2) {
+    animation-delay: 0.16s;
+  }
+  .mm-typing span:nth-child(3) {
+    animation-delay: 0.32s;
+  }
+}
+
+@keyframes mm-dot {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+  40% { transform: translateY(-4px); opacity: 1; }
+}
+
+/* Composer form */
+.mm-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(10, 11, 24, 0.65);
+}
+
+.mm-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 9px 15px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(24, 26, 48, 0.88);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.mm-input::placeholder {
+  color: var(--muted);
+}
+
+.mm-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-color: var(--accent);
+}
+
+.mm-send {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  border: 0;
+  background: linear-gradient(125deg, #d2c4ff, #a291ff);
+  color: #100c20;
+  cursor: pointer;
+  transition: transform 0.18s var(--mm-ease), filter 0.18s ease;
+}
+
+.mm-send:hover {
+  transform: scale(1.06);
+  filter: brightness(1.08);
+}
+
+.mm-send:active {
+  transform: scale(0.94);
+}
+
+.mm-send:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Coarse pointers (mobile touch target bump) */
+@media (pointer: coarse) {
+  .mm-icon-btn,
+  .mm-send,
+  .mm-chip,
+  .mm-link-pill {
+    min-height: 42px;
+  }
+  .mm-icon-btn {
+    min-width: 42px;
+  }
+}
+
+/* Mobile responsive adaptation (flush bottom-right corner) */
+@media (max-width: 640px) {
+  .mm-dock {
+    right: 0;
+    bottom: 0;
+  }
+  .mm-peek {
+    display: none;
+  }
+  .mm-launcher {
+    width: 88px;
+    height: 95px;
+    padding-right: 1px;
+  }
+  .mm-launcher .mm-svg {
+    width: 87px;
+    height: 95px;
+    transform: translateY(3px);
+  }
+  .mm-status-dot {
+    right: 7px;
+    bottom: 7px;
+    width: 9px;
+    height: 9px;
+  }
+  .mm-panel[popover] {
+    inset: auto 10px 98px 10px;
+    width: auto;
+    max-height: min(70dvh, 510px);
+    border-radius: 22px;
+  }
+}
+
+/* Never print floating chatbot widget on CV / technical reports */
+@media print {
+  .mm-root {
+    display: none !important;
+  }
+}

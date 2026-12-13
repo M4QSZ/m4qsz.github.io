@@ -2,9 +2,12 @@ node_modules/
 node_modules.partial/
 dist/
 .astro/
+.wrangler/
 .env*
 !.env.example
+!.env.local.example
 *.log
+*.err
 *.exe
 *.obj
 .build/

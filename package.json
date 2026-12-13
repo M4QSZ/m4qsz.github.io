@@ -9,6 +9,7 @@
     "build:cv": "node scripts/generate-cv-pdfs.mjs",
     "build:pdfs": "node scripts/generate-paper-pdfs.mjs",
     "preview": "astro preview",
+    "ai:local": "node scripts/mini-miguel-worker.mjs --local",
     "check:public": "node scripts/check-public.mjs"
   },
   "dependencies": {

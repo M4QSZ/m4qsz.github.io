@@ -213,7 +213,8 @@ const light = ['#ffbd85','#fedbb1','#c396fc','#94b7ff'];
   }
   .workspace :global(.motion) {
     z-index: 2;
-    right: clamp(16px, 2%, 32px);
+    left: clamp(16px, 2%, 32px);
+    right: auto;
     bottom: clamp(16px, 2.8%, 32px);
   }
   .panorama, canvas, .window {
@@ -281,6 +282,7 @@ const light = ['#ffbd85','#fedbb1','#c396fc','#94b7ff'];
     .workspace :global(.motion) {
       z-index: 3;
       top: 82px;
+      left: auto;
       right: 12px;
       bottom: auto;
     }

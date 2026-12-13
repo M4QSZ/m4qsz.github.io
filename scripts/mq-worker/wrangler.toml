@@ -1,0 +1,6 @@
+name = "mq-portfolio-ai"
+main = "../mini-miguel-worker.mjs"
+compatibility_date = "2026-01-01"
+
+[ai]
+binding = "AI"

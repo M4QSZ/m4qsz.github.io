@@ -10,6 +10,7 @@ import SiteNavbar from '../components/SiteNavbar.astro';
 import displayFont from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url';
 import bodyFont from '@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2?url';
 import ImageLightbox from '../components/ImageLightbox.astro';
+import MiniMiguelChat from '../components/MiniMiguelChat.astro';
 
 interface Props {
   title: string;
@@ -76,6 +77,7 @@ const personSchema = {
     <meta name="robots" content="index, follow" />
     <meta name="description" content={description} />
     <meta name="theme-color" content="#080912" />
+    <meta name="mq-ai-endpoint" content="https://mq-portfolio-ai.maqzdev.workers.dev" />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="alternate" hreflang="es" href={esUrl} />
     <link rel="alternate" hreflang="en" href={enUrl} />
@@ -121,6 +123,7 @@ const personSchema = {
       </footer>
 
       <ImageLightbox isEnglish={isEnglish} />
+      <MiniMiguelChat isEnglish={isEnglish} />
     </div>
   </body>
 </html>

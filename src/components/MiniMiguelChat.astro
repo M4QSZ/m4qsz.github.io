@@ -1,0 +1,161 @@
+---
+import MiniMiguelDefs from './MiniMiguelDefs.astro';
+import MiniMiguelSvg from './MiniMiguelSvg.astro';
+import '../styles/mini-miguel.css';
+
+interface Props {
+  isEnglish: boolean;
+}
+
+const { isEnglish } = Astro.props;
+const t = (es: string, en: string) => (isEnglish ? en : es);
+---
+
+<aside
+  class="mm-root"
+  data-lang={isEnglish ? 'en' : 'es'}
+  aria-label={t('Asistente MQ', 'MQ assistant')}
+>
+  <MiniMiguelDefs />
+  <div class="mm-dock">
+    <div id="mm-peek" class="mm-peek" data-visible="false">
+      <button type="button" id="mm-peek-trigger" class="mm-peek-trigger">
+        <strong>MQ</strong> · {t('¿Preguntas sobre Miguel?', 'Questions about Miguel?')}
+      </button>
+      <button
+        type="button"
+        id="mm-peek-dismiss"
+        class="mm-peek-dismiss"
+        aria-label={t('Ocultar aviso', 'Dismiss prompt')}
+      >
+        ✕
+      </button>
+    </div>
+
+    <button
+      type="button"
+      id="mm-launcher"
+      class="mm-launcher"
+      {...({ commandfor: 'mini-miguel-panel', command: 'toggle-popover' } as Record<string, string>)}
+      aria-controls="mini-miguel-panel"
+      aria-expanded="false"
+      aria-label={t('Abrir chat con el asistente MQ', 'Open chat with MQ assistant')}
+    >
+      <MiniMiguelSvg idPrefix="mm-fab" variant="fab" />
+      <span class="mm-status-dot" aria-hidden="true"></span>
+    </button>
+  </div>
+
+  <div
+    id="mini-miguel-panel"
+    class="mm-panel"
+    popover="auto"
+    role="dialog"
+    aria-labelledby="mm-chat-title"
+  >
+    <header class="mm-header">
+      <div class="mm-identity">
+        <button
+          type="button"
+          id="mm-avatar-btn"
+          class="mm-avatar-btn"
+          aria-label={t('Interactuar con el avatar MQ', 'Interact with MQ avatar')}
+        >
+          <MiniMiguelSvg idPrefix="mm-hdr" variant="header" />
+        </button>
+        <div class="mm-title-wrap">
+          <h2 id="mm-chat-title" class="mm-title">
+            MQ
+            <span class="mm-live-dot" aria-hidden="true"></span>
+          </h2>
+          <p id="mm-status-text" class="mm-subtitle">
+            {t('En línea · Asistente de Miguel', "Online · Miguel's assistant")}
+          </p>
+        </div>
+      </div>
+
+      <div class="mm-header-actions">
+        <button
+          type="button"
+          id="mm-motion-btn"
+          class="mm-icon-btn"
+          aria-label={t('Pausar animaciones del asistente', 'Pause assistant animations')}
+          title={t('Pausar animaciones del asistente', 'Pause assistant animations')}
+        >
+          <svg width="15" height="15" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+            <path class="mm-icon-pause" d="M4 3h3v12H4zM11 3h3v12h-3z" />
+            <path class="mm-icon-play" d="M5 2 16 9 5 16Z" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          id="mm-close-btn"
+          class="mm-icon-btn"
+          {...({ commandfor: 'mini-miguel-panel', command: 'hide-popover' } as Record<string, string>)}
+          aria-label={t('Cerrar chat MQ', 'Close MQ chat')}
+        >
+          <svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
+            <path d="M4.5 4.5 13.5 13.5M13.5 4.5 4.5 13.5" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div
+      id="mm-messages"
+      class="mm-messages"
+      role="log"
+      aria-live="polite"
+      aria-relevant="additions"
+      aria-label={t('Conversación con MQ', 'Conversation with MQ')}
+    ></div>
+
+    <div
+      id="mm-chips"
+      class="mm-chips"
+      role="group"
+      aria-label={t('Preguntas sugeridas', 'Suggested questions')}
+    ></div>
+
+    <form id="mm-form" class="mm-form" autocomplete="off">
+      <label for="mm-chat-input" class="mm-visually-hidden">
+        {t('Escribe una pregunta sobre Miguel', 'Type a question about Miguel')}
+      </label>
+      <input
+        id="mm-chat-input"
+        class="mm-input"
+        type="text"
+        name="question"
+        maxlength="180"
+        placeholder={t('Pregúntame sobre proyectos, stack o CV…', 'Ask about projects, stack, or CV…')}
+      />
+      <button
+        type="submit"
+        class="mm-send"
+        aria-label={t('Enviar pregunta', 'Send question')}
+      >
+        <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17.5 2.5 9.2 10.8" />
+          <path d="M17.5 2.5 12.2 17.5 9.2 10.8 2.5 7.8 17.5 2.5Z" />
+        </svg>
+      </button>
+    </form>
+  </div>
+</aside>
+
+<style>
+  .mm-icon-btn .mm-icon-play {
+    display: none;
+  }
+  .mm-icon-btn[data-paused="true"] .mm-icon-pause {
+    display: none;
+  }
+  .mm-icon-btn[data-paused="true"] .mm-icon-play {
+    display: block;
+  }
+</style>
+
+<script>
+  import { initMiniMiguel } from '../scripts/miniMiguel';
+  initMiniMiguel();
+</script>
