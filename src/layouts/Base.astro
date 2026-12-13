@@ -9,6 +9,8 @@ import { profile } from '../data/profile';
 import SiteNavbar from '../components/SiteNavbar.astro';
 import displayFont from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url';
 import bodyFont from '@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2?url';
+import ogCoverEsUrl from '../assets/og-cover-es.jpg?url';
+import ogCoverEnUrl from '../assets/og-cover-en.jpg?url';
 import ImageLightbox from '../components/ImageLightbox.astro';
 import MiniMiguelChat from '../components/MiniMiguelChat.astro';
 
@@ -17,9 +19,19 @@ interface Props {
   description: string;
   lang?: 'es' | 'en';
   pageLabel?: string;
+  ogImage?: string;
+  ogImageAlt?: string;
+  ogType?: 'website' | 'article' | 'profile';
 }
 
-const { title, description, lang = 'es' } = Astro.props;
+const {
+  title,
+  description,
+  lang = 'es',
+  ogImage,
+  ogImageAlt,
+  ogType = 'website',
+} = Astro.props;
 const isEnglish = lang === 'en';
 const home = isEnglish ? '/en/' : '/';
 const lab = isEnglish ? '/en/lab/' : '/laboratorio/';
@@ -33,7 +45,14 @@ const siteOrigin = Astro.site ?? new URL('https://m4qsz.github.io');
 const canonicalUrl = new URL(pathname, siteOrigin).toString();
 const esUrl = new URL(isEnglish ? counterpart : pathname, siteOrigin).toString();
 const enUrl = new URL(isEnglish ? pathname : counterpart, siteOrigin).toString();
-const ogImageUrl = new URL('/og-cover.png', siteOrigin).toString();
+const ogImageAsset = ogImage ?? (isEnglish ? ogCoverEnUrl : ogCoverEsUrl);
+const ogImageUrl = new URL(ogImageAsset, siteOrigin).toString();
+const ogImageType = ogImageUrl.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+const resolvedOgImageAlt =
+  ogImageAlt ??
+  (isEnglish
+    ? 'Miguel Quevedo (M4QSZ) — Software developer. Nocturnal studio with Rust workstation, Cockpit Suite apps and MQ assistant.'
+    : 'Miguel Quevedo (M4QSZ) — Desarrollador de software. Estudio nocturno con estación Rust, apps de Cockpit Suite y asistente MQ.');
 
 const personSchema = {
   '@context': 'https://schema.org',
@@ -84,18 +103,24 @@ const personSchema = {
     <link rel="alternate" hreflang="x-default" href={enUrl} />
     <link rel="preload" as="font" type="font/woff2" href={displayFont} crossorigin />
     <link rel="preload" as="font" type="font/woff2" href={bodyFont} crossorigin />
-    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={profile.shortName} />
+    <meta property="og:type" content={ogType} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:secure_url" content={ogImageUrl} />
+    <meta property="og:image:type" content={ogImageType} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={resolvedOgImageAlt} />
     <meta property="og:locale" content={isEnglish ? 'en_US' : 'es_ES'} />
+    <meta property="og:locale:alternate" content={isEnglish ? 'es_ES' : 'en_US'} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
+    <meta name="twitter:image:alt" content={resolvedOgImageAlt} />
     <title>{title}</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script type="application/ld+json" set:html={JSON.stringify(personSchema)} />

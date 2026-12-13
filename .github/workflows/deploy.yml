@@ -25,6 +25,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Regenerate fresh bilingual OG covers from built site
+        run: npm run build:og
+      - name: Rebuild with content-hashed OG assets
+        run: npm run build
       - run: npm run check:public
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
