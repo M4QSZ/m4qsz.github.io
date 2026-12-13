@@ -1,231 +1,927 @@
 ---
-const keys = [
-  [1,1,1,1,1,1,1,1,1,1,1,1,1,2],
-  [1.5,1,1,1,1,1,1,1,1,1,1,1,1,1.5],
-  [1.75,1,1,1,1,1,1,1,1,1,1,1,2.25],
-  [2.25,1,1,1,1,1,1,1,1,1,1,2.75],
-  [1.25,1.25,1.25,6.25,1,1,1,1,1],
-];
-// Project the keycaps onto the same plane as the table, horizon at y=460.
-function key(x:number,y:number,width:number) {
-  const point = (u:number,v:number) => {
-    const z=1/(1-v*.035-u*.005);
-    return Math.round(800+(220+u*17-v*22)*z)+' '+Math.round(460+(271+u*.72)*z);
-  };
-  return 'M'+[point(x,y),point(x+width,y),point(x+width,y+.78),point(x,y+.78)].join(' ')+'Z';
+// Shared pinhole camera matching CSS 3D `.monitor-stage` (perspective: 90cqw, origin: 50% -18.5185%).
+// World coordinates: X right from center, Y up from desk (Y=0), Z depth from camera.
+// Horizon at sy=460, desk back edge (Y=0, Z=2160) lands at exact sy=660.
+const F = 1440;
+const CAM_Y = 300;
+const VX = 800;
+const VY = 460;
+
+type P2 = [number, number];
+type P3 = [number, number, number];
+
+const r1 = (n: number) => Math.round(n * 10) / 10;
+
+function proj(x: number, y: number, z: number): P2 {
+  const s = F / z;
+  return [VX + x * s, VY + (CAM_Y - y) * s];
 }
-const books = ['#493961','#9a4756','#383a61'];
+
+function frame(cx: number, cz: number, yawDeg: number) {
+  const rad = (yawDeg * Math.PI) / 180;
+  const c = Math.cos(rad);
+  const s = Math.sin(rad);
+  return (u: number, y: number, v: number): P3 => [
+    cx + u * c - v * s,
+    y,
+    cz - u * s - v * c,
+  ];
+}
+
+const poly = (pts: P2[]) =>
+  'M' + pts.map(([x, y]) => `${r1(x)} ${r1(y)}`).join('L') + 'Z';
+
+const linePath = (pts: P2[]) =>
+  'M' + pts.map(([x, y]) => `${r1(x)} ${r1(y)}`).join('L');
+
+function roundedRectLocal(w: number, d: number, rad: number, segs = 4): [number, number][] {
+  const hw = w / 2;
+  const hd = d / 2;
+  const rr = Math.min(rad, hw, hd);
+  const corners: [number, number, number][] = [
+    [hw - rr, -hd + rr, -Math.PI / 2],
+    [hw - rr, hd - rr, 0],
+    [-hw + rr, hd - rr, Math.PI / 2],
+    [-hw + rr, -hd + rr, Math.PI],
+  ];
+  const out: [number, number][] = [];
+  for (const [cx, cy, a0] of corners) {
+    for (let i = 0; i <= segs; i++) {
+      const a = a0 + (i / segs) * (Math.PI / 2);
+      out.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]);
+    }
+  }
+  return out;
+}
+
+// --- 1. Monitor + Stand (shared 3D anchor with CSS `.monitor`) ---
+const MON_X = 568;
+const MON_Z = 1885;
+const MON_Y_BOT = 82;
+const MON_W = 456;
+const MON_H = 284;
+const MON_YAW = 16;
+const monToWorld = frame(MON_X, MON_Z, MON_YAW);
+
+// Extruded rear housing thickness behind the CSS 3D display (inset to match rx="11" corners).
+const monLeftRim = poly([
+  proj(...monToWorld(-MON_W / 2, MON_Y_BOT + MON_H - 12, -10)),
+  proj(...monToWorld(-MON_W / 2, MON_Y_BOT + MON_H - 12, 0)),
+  proj(...monToWorld(-MON_W / 2, MON_Y_BOT + 12, 0)),
+  proj(...monToWorld(-MON_W / 2, MON_Y_BOT + 12, -10)),
+]);
+const monBottomRim = poly([
+  proj(...monToWorld(-MON_W / 2 + 12, MON_Y_BOT, -10)),
+  proj(...monToWorld(MON_W / 2 - 12, MON_Y_BOT, -10)),
+  proj(...monToWorld(MON_W / 2 - 12, MON_Y_BOT, 0)),
+  proj(...monToWorld(-MON_W / 2 + 12, MON_Y_BOT, 0)),
+]);
+
+// Monitor stand base (slim chamfered aluminum foot aligned at exact MON_YAW).
+const standToWorld = frame(MON_X, MON_Z + 12, MON_YAW);
+const standPts = roundedRectLocal(196, 128, 12, 3);
+const standShadow = poly(standPts.map(([u, v]) => proj(...standToWorld(u * 1.12 + 8, 0, v * 1.14 + 6))));
+const standBaseBot = poly(standPts.map(([u, v]) => proj(...standToWorld(u, 0, v))));
+const standBaseTop = poly(standPts.map(([u, v]) => proj(...standToWorld(u * 0.96, 8, v * 0.96))));
+
+// Stand neck rising from rear of base smoothly into back VESA hub behind monitor.
+const neckFront = poly([
+  proj(...standToWorld(-26, 7, -30)),
+  proj(...standToWorld(26, 7, -30)),
+  proj(...standToWorld(22, 138, -14)),
+  proj(...standToWorld(-22, 138, -14)),
+]);
+const neckSide = poly([
+  proj(...standToWorld(-26, 7, -30)),
+  proj(...standToWorld(-26, 7, -48)),
+  proj(...standToWorld(-22, 138, -32)),
+  proj(...standToWorld(-22, 138, -14)),
+]);
+const neckHighlight = linePath([
+  proj(...standToWorld(-24, 9, -30)),
+  proj(...standToWorld(-20, 136, -14)),
+]);
+// Single tidy tucked power cable dropping straight behind the stand to the rear desk edge.
+const tidyCable = [
+  proj(...standToWorld(10, 122, -32)),
+  proj(...standToWorld(18, 46, -54)),
+  proj(...standToWorld(38, 4, -108)),
+  proj(...standToWorld(64, 0, -250)),
+];
+const tidyCablePath = `M${r1(tidyCable[0][0])} ${r1(tidyCable[0][1])}C${r1(tidyCable[1][0])} ${r1(tidyCable[1][1])} ${r1(tidyCable[2][0])} ${r1(tidyCable[2][1])} ${r1(tidyCable[3][0])} ${r1(tidyCable[3][1])}`;
+
+// --- 2. Deskmat (true 3D rounded pad sitting comfortably above bottom fade) ---
+const PAD_X = 438;
+const PAD_Z = 1435;
+const PAD_YAW = 16;
+const PAD_W = 478;
+const PAD_D = 294;
+const PAD_H = 3.5;
+const padToWorld = frame(PAD_X, PAD_Z, PAD_YAW);
+
+const padOuter = roundedRectLocal(PAD_W, PAD_D, 18, 4);
+const padStitch = roundedRectLocal(PAD_W - 16, PAD_D - 16, 12, 4);
+const padShadowPath = poly(padOuter.map(([u, v]) => proj(...padToWorld(u + 6, 0, v + 8))));
+const padRimPath = poly(padOuter.map(([u, v]) => proj(...padToWorld(u, 0, v))));
+const padTopPath = poly(padOuter.map(([u, v]) => proj(...padToWorld(u, PAD_H, v))));
+const padStitchPath = poly(padStitch.map(([u, v]) => proj(...padToWorld(u, PAD_H + 0.3, v))));
+
+// --- 3. 65% Low-Profile Mechanical Keyboard (true 3D wedge chassis + 3D sculpted keycaps) ---
+const KB_U0 = -68;
+const KB_V0 = 4;
+const KB_W = 298;
+const KB_D = 142;
+const KB_H_FRONT = 8.5;
+const KB_H_BACK = 20;
+
+const kbSurfaceY = (vLocal: number) => {
+  const t = (vLocal + KB_D / 2) / KB_D; // 0 at back, 1 at front
+  return PAD_H + KB_H_BACK * (1 - t) + KB_H_FRONT * t;
+};
+
+const kbP = (uLocal: number, y: number, vLocal: number) =>
+  proj(...padToWorld(KB_U0 + uLocal, y, KB_V0 + vLocal));
+
+const kbShadow = poly(
+  roundedRectLocal(KB_W + 12, KB_D + 12, 10, 3).map(([u, v]) =>
+    kbP(u + 3, PAD_H + 0.2, v + 5)
+  )
+);
+
+// Keyboard aluminum case faces (back-left, back-right, front-right, front-left)
+const kbBL = [-KB_W / 2, -KB_D / 2] as const;
+const kbBR = [KB_W / 2, -KB_D / 2] as const;
+const kbFR = [KB_W / 2, KB_D / 2] as const;
+const kbFL = [-KB_W / 2, KB_D / 2] as const;
+
+const kbCaseTop = poly([
+  kbP(kbBL[0], kbSurfaceY(kbBL[1]), kbBL[1]),
+  kbP(kbBR[0], kbSurfaceY(kbBR[1]), kbBR[1]),
+  kbP(kbFR[0], kbSurfaceY(kbFR[1]), kbFR[1]),
+  kbP(kbFL[0], kbSurfaceY(kbFL[1]), kbFL[1]),
+]);
+const kbCaseFront = poly([
+  kbP(kbFL[0], kbSurfaceY(kbFL[1]), kbFL[1]),
+  kbP(kbFR[0], kbSurfaceY(kbFR[1]), kbFR[1]),
+  kbP(kbFR[0], PAD_H, kbFR[1]),
+  kbP(kbFL[0], PAD_H, kbFL[1]),
+]);
+const kbCaseLeft = poly([
+  kbP(kbBL[0], kbSurfaceY(kbBL[1]), kbBL[1]),
+  kbP(kbFL[0], kbSurfaceY(kbFL[1]), kbFL[1]),
+  kbP(kbFL[0], PAD_H, kbFL[1]),
+  kbP(kbBL[0], PAD_H, kbBL[1]),
+]);
+const kbWell = poly([
+  kbP(kbBL[0] + 7, kbSurfaceY(kbBL[1] + 7) - 1.5, kbBL[1] + 7),
+  kbP(kbBR[0] - 7, kbSurfaceY(kbBR[1] + 7) - 1.5, kbBR[1] + 7),
+  kbP(kbFR[0] - 7, kbSurfaceY(kbFR[1] - 7) - 1.5, kbFR[1] - 7),
+  kbP(kbFL[0] + 7, kbSurfaceY(kbFL[1] - 7) - 1.5, kbFL[1] - 7),
+]);
+const kbBevelHighlight = linePath([
+  kbP(kbBL[0] + 2, kbSurfaceY(kbBL[1]) + 0.4, kbBL[1] + 1),
+  kbP(kbFL[0] + 2, kbSurfaceY(kbFL[1]) + 0.4, kbFL[1] - 1),
+  kbP(kbFR[0] - 2, kbSurfaceY(kbFR[1]) + 0.4, kbFR[1] - 1),
+]);
+
+// 65% mechanical keycap layout (16 units wide x 5 rows)
+const kbRows = [
+  [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1],
+  [1.5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.5, 1],
+  [1.75, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2.25, 1],
+  [2.25, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.75, 1, 1],
+  [1.25, 1.25, 1.25, 6.25, 1, 1, 1, 1, 1, 1],
+];
+
+const unitW = (KB_W - 18) / 16;
+const rowH = (KB_D - 18) / 5;
+const CAP_H = 7.2;
+
+interface KeyCap {
+  front: string;
+  left: string;
+  top: string;
+  topFill: string;
+  frontFill: string;
+  leftFill: string;
+}
+
+const keycaps: KeyCap[] = [];
+// Painter's order: back row to front row, right column to left column (camera is front-left).
+for (let r = 0; r < kbRows.length; r++) {
+  const row = kbRows[r];
+  let acc = 0;
+  const cols: { x0: number; w: number; idx: number }[] = [];
+  for (let i = 0; i < row.length; i++) {
+    cols.push({ x0: acc, w: row[i], idx: i });
+    acc += row[i];
+  }
+  for (let c = cols.length - 1; c >= 0; c--) {
+    const { x0, w, idx } = cols[c];
+    const u1 = -KB_W / 2 + 9 + x0 * unitW + 1.2;
+    const u2 = -KB_W / 2 + 9 + (x0 + w) * unitW - 1.2;
+    const v1 = -KB_D / 2 + 9 + r * rowH + 1.6;
+    const v2 = -KB_D / 2 + 9 + (r + 1) * rowH - 1.6;
+
+    const yb1 = kbSurfaceY(v1) - 0.8;
+    const yb2 = kbSurfaceY(v2) - 0.8;
+    // Slight inward taper at the sculpted keycap crown.
+    const insetU = 1.8;
+    const insetV = 1.9;
+    const yt1 = yb1 + CAP_H;
+    const yt2 = yb2 + CAP_H;
+
+    const bBL = kbP(u1, yb1, v1);
+    const bFL = kbP(u1, yb2, v2);
+    const bFR = kbP(u2, yb2, v2);
+    const tBL = kbP(u1 + insetU, yt1, v1 + insetV);
+    const tBR = kbP(u2 - insetU, yt1, v1 + insetV);
+    const tFR = kbP(u2 - insetU, yt2, v2 - insetV);
+    const tFL = kbP(u1 + insetU, yt2, v2 - insetV);
+
+    const isAccent = (r === 0 && idx === 0) || (r === 2 && idx === 12);
+    const isMod =
+      !isAccent &&
+      (idx === 0 ||
+        idx === row.length - 1 ||
+        w >= 1.5 ||
+        (r === 4 && idx !== 3) ||
+        (r === 3 && idx >= 11));
+    const isSpace = r === 4 && idx === 3;
+
+    const topFill = isAccent
+      ? '#ff957c'
+      : isSpace
+        ? '#7770c4'
+        : isMod
+          ? '#877fd3'
+          : '#575795';
+    const frontFill = isAccent
+      ? '#ba554d'
+      : isSpace
+        ? '#454085'
+        : isMod
+          ? '#4f498f'
+          : '#333367';
+    const leftFill = isAccent
+      ? '#d66e5e'
+      : isSpace
+        ? '#58539c'
+        : isMod
+          ? '#655ea8'
+          : '#42427d';
+
+    keycaps.push({
+      front: poly([tFL, tFR, bFR, bFL]),
+      left: poly([tBL, tFL, bFL, bBL]),
+      top: poly([tBL, tBR, tFR, tFL]),
+      topFill,
+      frontFill,
+      leftFill,
+    });
+  }
+}
+
+// --- 4. Sleek Sculpted 3D Ergonomic Wireless Mouse ---
+const M_U0 = 152;
+const M_V0 = 8;
+const M_YAW = PAD_YAW - 4; // Slight natural wrist alignment
+const [M_WX, , M_WZ] = padToWorld(M_U0, 0, M_V0);
+const mouseToWorld = frame(M_WX, M_WZ, M_YAW);
+
+const M_LEN = 128; // Front nose (-64) to rear heel (+64)
+const M_HALF_W = 33.5;
+const M_PEAK_H = 25.5; // Low-slung modern wireless ergonomic profile
+
+// Ergonomic planform half-width for t in [-1 (front nose), +1 (rear heel)].
+function mouseSpan(t: number): [number, number] {
+  const env = Math.pow(Math.max(0, 1 - t * t), 0.54);
+  const thumbTuck = 1 - 0.08 * Math.exp(-Math.pow((t + 0.08) / 0.36, 2));
+  const rearFlare = 1 + 0.08 * Math.exp(-Math.pow((t - 0.35) / 0.46, 2));
+  const leftW = M_HALF_W * env * thumbTuck * rearFlare;
+  const rightW = M_HALF_W * env * (1 + 0.05 * Math.exp(-Math.pow((t - 0.28) / 0.5, 2)));
+  return [-leftW, rightW];
+}
+
+// Ergonomic 3D longitudinal height profile: sleek low front click slope, smooth mid-rear palm arch.
+function mouseArch(t: number): number {
+  const s = (t + 1) / 2; // 0 at front tip, 1 at back heel
+  const dome = Math.pow(Math.max(0, s), 0.78) * Math.pow(Math.max(0, 1 - s), 0.56);
+  const norm = Math.pow(0.58, 0.78) * Math.pow(0.42, 0.56);
+  return 4.5 + (M_PEAK_H - 4.5) * (dome / norm);
+}
+
+// Full 3D point on the sculpted mouse shell: uNorm in [-1, 1], t in [-1, 1].
+function mouseShellPoint(uNorm: number, t: number, yBoost = 0): P2 {
+  const [lW, rW] = mouseSpan(t);
+  const u = uNorm < 0 ? -uNorm * lW : uNorm * rW;
+  const v = t * (M_LEN / 2);
+  const cross = Math.pow(Math.max(0, Math.cos((uNorm * Math.PI) / 2)), 0.52);
+  const tilt = 1 - 0.08 * uNorm;
+  const h = PAD_H + 3.5 + (mouseArch(t) - 3.5) * cross * tilt + yBoost;
+  return proj(...mouseToWorld(u, h, v));
+}
+
+function mouseBasePoint(side: 'L' | 'R', t: number, y = PAD_H, scale = 1, du = 0, dv = 0): P2 {
+  const [lW, rW] = mouseSpan(t);
+  const u = (side === 'L' ? lW : rW) * scale + du;
+  const v = t * (M_LEN / 2) * scale + dv;
+  return proj(...mouseToWorld(u, y, v));
+}
+
+// 2D Andrew's monotone chain convex hull: yields the exact unified 3D outer silhouette of the dome.
+function convexHull(points: P2[]): P2[] {
+  const sorted = [...points].sort((a, b) => (a[0] !== b[0] ? a[0] - b[0] : a[1] - b[1]));
+  const cross = (o: P2, a: P2, b: P2) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower: P2[] = [];
+  for (const p of sorted) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+    lower.push(p);
+  }
+  const upper: P2[] = [];
+  for (let i = sorted.length - 1; i >= 0; i--) {
+    const p = sorted[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+    upper.push(p);
+  }
+  lower.pop();
+  upper.pop();
+  return lower.concat(upper);
+}
+
+const mouseSteps = 26;
+const ts = Array.from({ length: mouseSteps + 1 }, (_, i) => -1 + (2 * i) / mouseSteps);
+
+const mouseAmbientShadow = poly([
+  ...ts.map((t) => mouseBasePoint('R', t, PAD_H + 0.1, 1.24, 14, 10)),
+  ...[...ts].reverse().map((t) => mouseBasePoint('L', t, PAD_H + 0.1, 1.16, 4, 8)),
+]);
+const mouseContactShadow = poly([
+  ...ts.map((t) => mouseBasePoint('R', t, PAD_H + 0.2, 1.07, 4, 4)),
+  ...[...ts].reverse().map((t) => mouseBasePoint('L', t, PAD_H + 0.2, 1.04, 1, 3)),
+]);
+
+// Sample the full 3D mouse dome + grounded base skirt to compute ONE seamless outer silhouette.
+const mouseCloud: P2[] = [];
+for (const t of ts) {
+  mouseCloud.push(mouseBasePoint('L', t, PAD_H + 0.8, 0.99));
+  mouseCloud.push(mouseBasePoint('R', t, PAD_H + 0.8, 0.99));
+  for (let j = -8; j <= 8; j++) {
+    mouseCloud.push(mouseShellPoint(j / 8, t));
+  }
+}
+const mouseBodyPath = poly(convexHull(mouseCloud));
+
+// Lower matte dark chassis skirt band clipped inside the silhouette (grounds the mouse flat on the mat).
+const mouseLowerSkirt = poly([
+  ...ts.map((t) => mouseBasePoint('L', t, PAD_H + 5.8, 0.99)),
+  ...[...ts].reverse().map((t) => mouseBasePoint('L', t, PAD_H - 1.5, 1.06)),
+]);
+const mouseRightShadow = poly([
+  ...ts.map((t) => mouseShellPoint(0.55, t)),
+  ...[...ts].reverse().map((t) => mouseBasePoint('R', t, PAD_H - 1, 1.08)),
+]);
+
+// Soft sculpted monitor-glow highlight patch over the palm & left click arch.
+const mouseSheen = poly([
+  ...[-0.78, -0.5, -0.2, 0.1, 0.38, 0.62].map((t) => mouseShellPoint(-0.55, t, 0.5)),
+  ...[0.62, 0.38, 0.1, -0.2, -0.5, -0.78].map((t) => mouseShellPoint(0.18, t, 0.5)),
+]);
+
+// Two subtle ergonomic thumb side buttons on the left flank.
+const sideBtn1 = poly([
+  mouseShellPoint(-0.84, -0.28, 0.3),
+  mouseShellPoint(-0.84, -0.04, 0.3),
+  mouseShellPoint(-0.94, -0.04, -2.8),
+  mouseShellPoint(-0.94, -0.28, -2.8),
+]);
+const sideBtn2 = poly([
+  mouseShellPoint(-0.84, 0.02, 0.3),
+  mouseShellPoint(-0.84, 0.25, 0.3),
+  mouseShellPoint(-0.94, 0.25, -2.8),
+  mouseShellPoint(-0.94, 0.02, -2.8),
+]);
+
+// Clean front click-button split groove & subtle transverse deck seam.
+const buttonSplit = linePath(
+  [-0.96, -0.82, -0.68, -0.34, -0.18].map((t) => mouseShellPoint(0, t, 0.4))
+);
+const buttonSplitHighlight = linePath(
+  [-0.94, -0.78, -0.68].map((t) => mouseShellPoint(-0.07, t, 0.5))
+);
+const buttonSeam = linePath(
+  [-0.84, -0.56, -0.28, 0, 0.28, 0.56, 0.84].map((u) => mouseShellPoint(u, -0.18 - 0.03 * u * u, 0.3))
+);
+
+// Recessed scroll-wheel slot & 3D knurled scroll wheel.
+const wheelWell = poly([
+  mouseShellPoint(-0.13, -0.72, 0.4),
+  mouseShellPoint(0.13, -0.72, 0.4),
+  mouseShellPoint(0.13, -0.34, 0.4),
+  mouseShellPoint(-0.13, -0.34, 0.4),
+]);
+const wheelBody = poly([
+  mouseShellPoint(-0.085, -0.67, 3.4),
+  mouseShellPoint(0.085, -0.67, 3.4),
+  mouseShellPoint(0.085, -0.39, 4.1),
+  mouseShellPoint(-0.085, -0.39, 4.1),
+  mouseShellPoint(-0.085, -0.39, 0.5),
+  mouseShellPoint(-0.085, -0.67, 0.5),
+]);
+const wheelGrooves = [-0.62, -0.56, -0.5, -0.44].map((t) =>
+  linePath([mouseShellPoint(-0.075, t, 3.7), mouseShellPoint(0.075, t, 3.7)])
+);
+const dpiLed = mouseShellPoint(0, -0.25, 0.5);
+const mouseSkirtRim = linePath(
+  [-0.78, -0.46, -0.12, 0.22, 0.54, 0.82].map((t) => mouseBasePoint('L', t, PAD_H + 1.5, 0.99))
+);
+
+// --- 5. Refined Desk Ceramic Planter & Organic Foliage (tucked cleanly behind-right of monitor) ---
+const PL_X = 945;
+const PL_Z = 1975;
+const PL_H = 92;
+const PL_R_TOP = 54;
+const PL_R_BOT = 41;
+
+const plBaseC = proj(PL_X, 0, PL_Z);
+const plTopC = proj(PL_X, PL_H, PL_Z);
+const plRxTop = proj(PL_X + PL_R_TOP, PL_H, PL_Z)[0] - plTopC[0];
+const plRyTop = (proj(PL_X, PL_H, PL_Z - PL_R_TOP)[1] - proj(PL_X, PL_H, PL_Z + PL_R_TOP)[1]) / 2;
+const plRxBot = proj(PL_X + PL_R_BOT, 0, PL_Z)[0] - plBaseC[0];
+const plRyBot = (proj(PL_X, 0, PL_Z - PL_R_BOT)[1] - proj(PL_X, 0, PL_Z + PL_R_BOT)[1]) / 2;
+
+const potBodyPath = `M${r1(plTopC[0] - plRxTop)} ${r1(plTopC[1])}L${r1(plBaseC[0] - plRxBot)} ${r1(plBaseC[1])}A${r1(plRxBot)} ${r1(plRyBot)} 0 0 0 ${r1(plBaseC[0] + plRxBot)} ${r1(plBaseC[1])}L${r1(plTopC[0] + plRxTop)} ${r1(plTopC[1])}Z`;
+const potFlutes = [-0.62, -0.32, 0, 0.32, 0.62].map((f) => {
+  const xTop = plTopC[0] + f * plRxTop * 0.92;
+  const yTop = plTopC[1] + plRyTop * Math.sqrt(1 - f * f * 0.84) + 3;
+  const xBot = plBaseC[0] + f * plRxBot * 0.92;
+  const yBot = plBaseC[1] + plRyBot * Math.sqrt(1 - f * f * 0.84) - 2;
+  return `M${r1(xTop)} ${r1(yTop)}L${r1(xBot)} ${r1(yBot)}`;
+});
+
+// Organic, asymmetrical curved leaves emerging naturally from the soil (back shadowed -> front lit).
+const plantLeaves = [
+  // Back darker foliage
+  { d: 'M-14 2C-48 -44 -58 -106 -38 -154C-16 -108 -6 -52 -4 2Z', vein: 'M-9 0C-30 -48 -39 -98 -35 -142', fill: 'url(#wb-leaf-dark)', rim: '#3d4474' },
+  { d: 'M4 2C-6 -62 8 -134 32 -176C42 -118 28 -52 14 2Z', vein: 'M9 0C10 -58 18 -118 30 -164', fill: 'url(#wb-leaf-dark)', rim: '#424b7c' },
+  { d: 'M18 3C48 -42 74 -92 78 -138C46 -100 22 -52 8 3Z', vein: 'M13 1C38 -42 58 -86 72 -128', fill: 'url(#wb-leaf-dark)', rim: '#3c4370' },
+  // Mid layered foliage
+  { d: 'M-22 3C-64 -26 -86 -66 -78 -104C-46 -78 -24 -40 -10 3Z', vein: 'M-16 1C-48 -28 -68 -62 -72 -96', fill: 'url(#wb-leaf-mid)', rim: '#6b74b2' },
+  { d: 'M-8 3C-26 -58 -18 -124 4 -166C20 -114 14 -50 2 3Z', vein: 'M-3 1C-12 -56 -8 -112 3 -154', fill: 'url(#wb-leaf-mid)', rim: '#7b82c4' },
+  { d: 'M14 4C36 -38 52 -82 48 -124C22 -84 8 -40 2 4Z', vein: 'M8 2C26 -38 38 -78 44 -114', fill: 'url(#wb-leaf-mid)', rim: '#6770ab' },
+  // Front hero leaves catching indigo monitor rim light
+  { d: 'M-18 4C-46 -32 -52 -78 -30 -120C-8 -82 -4 -36 -6 4Z', vein: 'M-12 2C-30 -34 -34 -74 -26 -110', fill: 'url(#wb-leaf-lit)', rim: '#9ba3eb' },
+  { d: 'M6 5C12 -32 32 -66 64 -84C46 -44 26 -14 12 5Z', vein: 'M9 3C22 -28 38 -56 58 -76', fill: 'url(#wb-leaf-lit)', rim: '#8890d6' },
+  { d: 'M-4 5C-22 -18 -38 -40 -62 -48C-38 -16 -18 0 -4 5Z', vein: 'M-8 3C-24 -14 -40 -32 -56 -42', fill: 'url(#wb-leaf-lit)', rim: '#98a0ea' },
+];
+
+// --- 6. Left Stacked Books (exact same 3D perspective camera!) ---
+const bookSpecs = [
+  { cx: -755, cz: 1585, y0: 0, w: 238, d: 168, h: 26, yaw: -11, cover: '#393863', spine: '#2a294d', top: '#4f467a', band: '#d68d65' },
+  { cx: -745, cz: 1600, y0: 26, w: 228, d: 162, h: 25, yaw: -6, cover: '#944354', spine: '#6f2f41', top: '#ad5261', band: '#f0b17a' },
+  { cx: -735, cz: 1612, y0: 51, w: 218, d: 156, h: 23, yaw: -14, cover: '#563c69', spine: '#3d2a4f', top: '#bf6f58', band: '#f3bb84' },
+];
+
+const books3D = bookSpecs.map((b) => {
+  const toW = frame(b.cx, b.cz, b.yaw);
+  const hw = b.w / 2;
+  const hd = b.d / 2;
+  const p = (u: number, y: number, v: number) => proj(...toW(u, y, v));
+  const y1 = b.y0 + b.h;
+
+  // Front spine face (+v) and right page-edge face (+u, visible because books sit at X < 0!).
+  const topFace = poly([p(-hw, y1, -hd), p(hw, y1, -hd), p(hw, y1, hd), p(-hw, y1, hd)]);
+  const frontSpine = poly([p(-hw, y1, hd), p(hw, y1, hd), p(hw, b.y0, hd), p(-hw, b.y0, hd)]);
+  // Hardcover overhangs slightly past the recessed cream page block on the right (+u) edge.
+  const pages = poly([
+    p(hw - 4, y1 - 2.5, -hd + 4),
+    p(hw - 4, y1 - 2.5, hd - 4),
+    p(hw - 4, b.y0 + 2.5, hd - 4),
+    p(hw - 4, b.y0 + 2.5, -hd + 4),
+  ]);
+  const pageLines = [0.3, 0.55, 0.78].map((t) => {
+    const yy = b.y0 + 2.5 + (b.h - 5) * t;
+    return linePath([p(hw - 4, yy, hd - 5), p(hw - 4, yy, -hd + 5)]);
+  });
+  const bands = [0.14, 0.22, 0.76].map((t) => {
+    const uu = -hw + b.w * t;
+    return linePath([p(uu, y1 - 3, hd), p(uu, b.y0 + 3, hd)]);
+  });
+  const lipTop = linePath([p(hw, y1, hd), p(hw, y1, -hd)]);
+  const lipBot = linePath([p(hw, b.y0, hd), p(hw, b.y0, -hd)]);
+
+  return { ...b, topFace, frontSpine, pages, pageLines, bands, lipTop, lipBot };
+});
+
+// Book stack ground shadow projected on desk (Y = 0).
+const bookShadow = (() => {
+  const toW = frame(-742, 1582, -10);
+  const pts = roundedRectLocal(274, 198, 14, 3).map(([u, v]) => proj(...toW(u + 16, 0, v + 8)));
+  return poly(pts);
+})();
+
+// Subtle perspective wood-grain streaks converging smoothly toward horizon (VX, VY).
+const woodGrain = Array.from({ length: 54 }, (_, i) => {
+  const z = 1120 + ((i * 197) % 1010);
+  const x = ((i * 419) % 2100) - 1050;
+  const len = 70 + ((i * 89) % 180);
+  const [x1, y1] = proj(x, 0, z);
+  const [x2, y2] = proj(x + len, 0, z);
+  return { d: `M${r1(x1)} ${r1(y1)}H${r1(x2)}`, light: i % 2 === 1 };
+});
+
 const command = 'cargo run';
 ---
+
 <div class="bench" aria-hidden="true">
   <svg class="objects" viewBox="-800 160 3200 1080">
     <defs>
-      <linearGradient id="wood" x2="0" y2="1">
-        <stop stop-color="#754469"/><stop offset=".065" stop-color="#402744"/>
-        <stop offset=".23" stop-color="#271a38"/><stop offset=".46" stop-color="#100f23"/>
-        <stop offset=".6" stop-color="#080912"/>
+      <linearGradient id="wb-wood" x2="0" y2="1">
+        <stop stop-color="#6b3e63" />
+        <stop offset=".08" stop-color="#3b2442" />
+        <stop offset=".24" stop-color="#221733" />
+        <stop offset=".42" stop-color="#110f22" />
+        <stop offset=".58" stop-color="#080912" />
       </linearGradient>
-      <radialGradient id="lamplight">
-        <stop stop-color="#ffedb6"/><stop offset=".28" stop-color="#ffaf53" stop-opacity=".79"/>
-        <stop offset="1" stop-color="#f06538" stop-opacity="0"/>
+      <radialGradient id="wb-lamplight">
+        <stop stop-color="#ffedb6" />
+        <stop offset=".28" stop-color="#ffaf53" stop-opacity=".76" />
+        <stop offset="1" stop-color="#f06538" stop-opacity="0" />
       </radialGradient>
-      <radialGradient id="indigo">
-        <stop stop-color="#827aff" stop-opacity=".88"/><stop offset="1" stop-color="#4948ec" stop-opacity="0"/>
+      <radialGradient id="wb-indigo">
+        <stop stop-color="#7c75ff" stop-opacity=".68" />
+        <stop offset=".52" stop-color="#4945c9" stop-opacity=".26" />
+        <stop offset="1" stop-color="#3632a6" stop-opacity="0" />
       </radialGradient>
-      <linearGradient id="ceramic">
-        <stop stop-color="#fcac66"/><stop offset=".06" stop-color="#c35d4e"/><stop offset=".29" stop-color="#673046"/>
-        <stop offset=".8" stop-color="#281c3b"/><stop offset=".98" stop-color="#504778"/>
+      <radialGradient id="wb-shadow-soft">
+        <stop stop-color="#0a0819" stop-opacity=".72" />
+        <stop offset=".6" stop-color="#0a0819" stop-opacity=".35" />
+        <stop offset="1" stop-color="#0a0819" stop-opacity="0" />
+      </radialGradient>
+      <linearGradient id="wb-ceramic" x1="0" y1="0" x2="1" y2="0">
+        <stop stop-color="#ffbe7d" />
+        <stop offset=".12" stop-color="#c96050" />
+        <stop offset=".45" stop-color="#6b3148" />
+        <stop offset=".85" stop-color="#291c3d" />
+        <stop offset="1" stop-color="#4d4474" />
       </linearGradient>
-      <linearGradient id="brass" x1="0" y1="0" x2=".8" y2=".33">
-        <stop stop-color="#472840"/><stop offset=".33" stop-color="#ac5860"/>
-        <stop offset=".52" stop-color="#fca467"/><stop offset=".64" stop-color="#8d3d45"/><stop offset="1" stop-color="#371c3d"/>
+      <linearGradient id="wb-brass" x1="0" y1="0" x2=".8" y2=".33">
+        <stop stop-color="#472840" />
+        <stop offset=".33" stop-color="#ac5860" />
+        <stop offset=".52" stop-color="#fca467" />
+        <stop offset=".64" stop-color="#8d3d45" />
+        <stop offset="1" stop-color="#371c3d" />
       </linearGradient>
-      <linearGradient id="metal">
-        <stop stop-color="#7161a6"/><stop offset=".1" stop-color="#29254a"/>
-        <stop offset=".75" stop-color="#0e1026"/><stop offset=".98" stop-color="#46427d"/>
+      <linearGradient id="wb-metal" x1="0" y1="0" x2="1" y2=".2">
+        <stop stop-color="#7e72ba" />
+        <stop offset=".16" stop-color="#363261" />
+        <stop offset=".72" stop-color="#151733" />
+        <stop offset="1" stop-color="#44417a" />
       </linearGradient>
-      <linearGradient id="leaf">
-        <stop stop-color="#7770bd"/><stop offset=".22" stop-color="#303763"/><stop offset="1" stop-color="#11152f"/>
+      <linearGradient id="wb-stand-base" x1="0" y1="0" x2="1" y2="1">
+        <stop stop-color="#6b63a6" />
+        <stop offset=".45" stop-color="#2e2b57" />
+        <stop offset="1" stop-color="#181938" />
       </linearGradient>
-      <linearGradient id="beam" x1=".4" y1="0" x2=".6" y2="1">
-        <stop stop-color="#ffd384" stop-opacity=".55"/><stop offset="1" stop-color="#ff8858" stop-opacity=".02"/>
+      <linearGradient id="wb-mat" x1="0" y1="0" x2="1" y2="1">
+        <stop stop-color="#26244c" />
+        <stop offset=".42" stop-color="#171634" />
+        <stop offset="1" stop-color="#111128" />
       </linearGradient>
-      <path id="frond" d="M0 0Q-36-60 9-125Q20-54 0 0" fill="url(#leaf)" stroke="#444577"/>
+      <linearGradient id="wb-kb-case" x1="0" y1="0" x2="1" y2="1">
+        <stop stop-color="#4a4685" />
+        <stop offset=".5" stop-color="#24234a" />
+        <stop offset="1" stop-color="#151633" />
+      </linearGradient>
+      <linearGradient id="wb-mouse-body" x1=".12" y1=".08" x2=".88" y2=".92">
+        <stop stop-color="#8e86db" />
+        <stop offset=".24" stop-color="#4e4a8a" />
+        <stop offset=".6" stop-color="#27264f" />
+        <stop offset="1" stop-color="#13142e" />
+      </linearGradient>
+      <linearGradient id="wb-mouse-sheen" x1="0" y1="0" x2=".9" y2="1">
+        <stop stop-color="#d8d3ff" stop-opacity=".34" />
+        <stop offset=".6" stop-color="#9e96ed" stop-opacity=".1" />
+        <stop offset="1" stop-color="#7c73d6" stop-opacity="0" />
+      </linearGradient>
+      <clipPath id="wb-mouse-clip">
+        <path d={mouseBodyPath} />
+      </clipPath>
+      <linearGradient id="wb-pot" x1="0" y1="0" x2="1" y2=".1">
+        <stop stop-color="#7c6ca8" />
+        <stop offset=".16" stop-color="#443963" />
+        <stop offset=".65" stop-color="#241e3d" />
+        <stop offset="1" stop-color="#17142b" />
+      </linearGradient>
+      <linearGradient id="wb-leaf-dark" x1="0" y1="0" x2=".7" y2="1">
+        <stop stop-color="#3c4678" />
+        <stop offset=".55" stop-color="#20284c" />
+        <stop offset="1" stop-color="#11152e" />
+      </linearGradient>
+      <linearGradient id="wb-leaf-mid" x1="0" y1="0" x2=".8" y2="1">
+        <stop stop-color="#606ca8" />
+        <stop offset=".45" stop-color="#2d3966" />
+        <stop offset="1" stop-color="#151b38" />
+      </linearGradient>
+      <linearGradient id="wb-leaf-lit" x1="0" y1="0" x2=".9" y2="1">
+        <stop stop-color="#8c96db" />
+        <stop offset=".35" stop-color="#414e85" />
+        <stop offset="1" stop-color="#1a2142" />
+      </linearGradient>
+      <linearGradient id="wb-beam" x1=".4" y1="0" x2=".6" y2="1">
+        <stop stop-color="#ffd384" stop-opacity=".55" />
+        <stop offset="1" stop-color="#ff8858" stop-opacity=".01" />
+      </linearGradient>
     </defs>
-    <!-- Reflected window, varnish and the narrow strip of light along the back edge. -->
-    <path fill="url(#wood)" d="M-800 660H2400V1240H-800Z"/>
-    <path stroke="#eca3a9" stroke-width="2" d="M-800 660H2400"/>
-    <path opacity=".33" fill="#a6708f" d="M0 681H1600L1120 684H380ZM0 729H679L0 731ZM1230 743H1600V746ZM0 802H1600L364 804Z"/>
-    {Array.from({length:70},(_,i)=><path stroke={i%2?'#fbb1ac':'#050819'} opacity=".09" d={`M${i*337%1721-166} ${667+(i*67%184)}h${42+i*77%154}`}/>)}
+
+    <!-- Desk surface anchored at y=660 with subtle sheen and perspective wood grain. -->
+    <path fill="url(#wb-wood)" d="M-800 660H2400V1240H-800Z" />
+    <path stroke="#e8a1a8" stroke-width="1.8" opacity=".82" d="M-800 660H2400" />
+    <path opacity=".22" fill="#a6708f" d="M0 676H1600L1160 679H360ZM0 718H660L0 720ZM1180 732H1600V735Z" />
+    {woodGrain.map(({ d, light }) => (
+      <path stroke={light ? '#fbb1ac' : '#050819'} opacity=".075" d={d} />
+    ))}
+
+    <!-- Left warm zone: adjustable drafting lamp, 3D perspective book stack, coffee mug. -->
     <g class="warm">
-      <ellipse cx="341" cy="706" rx="416" ry="116" fill="url(#lamplight)" opacity=".82"/>
-      <path d="M273 417 140 725Q373 775 624 705L379 374Z" fill="url(#beam)"/>
-      <ellipse cx="328" cy="431" rx="168" ry="168" fill="url(#lamplight)" opacity=".63"/>
-      <!-- Adjustable drafting lamp. -->
-      <ellipse cx="151" cy="707" rx="124" ry="17" fill="#180f25" opacity=".71"/>
-      <ellipse cx="153" cy="694" rx="88" ry="15" fill="#110d1c" stroke="#ee8056" stroke-width="2"/>
-      <path d="M65 693q8-23 88-23t88 23q-79 20-176 0" fill="#492337"/>
-      <path d="M148 678 70 410 261 304M166 676 89 418 273 316" fill="none" stroke="#19132a" stroke-width="11"/>
-      <path d="M171 675 94 420 275 319M152 661 82 421" fill="none" stroke="#ed875a" stroke-width="3"/>
-      <path d="M103 687Q-3 434 76 417T265 309" fill="none" stroke="#181323" stroke-width="4"/>
-      <circle cx="80" cy="414" r="21" fill="#171225" stroke="#ac5661" stroke-width="4"/>
-      <circle cx="80" cy="414" r="8" fill="url(#brass)"/>
+      <ellipse cx="338" cy="706" rx="400" ry="104" fill="url(#wb-lamplight)" opacity=".76" />
+      <path d="M273 417 140 725Q373 775 624 705L379 374Z" fill="url(#wb-beam)" />
+      <ellipse cx="328" cy="431" rx="168" ry="168" fill="url(#wb-lamplight)" opacity=".6" />
+
+      <!-- Adjustable drafting lamp -->
+      <ellipse cx="154" cy="706" rx="134" ry="20" fill="url(#wb-shadow-soft)" />
+      <ellipse cx="153" cy="694" rx="88" ry="15" fill="#110d1c" stroke="#ee8056" stroke-width="2" />
+      <path d="M65 693q8-23 88-23t88 23q-79 20-176 0" fill="#492337" />
+      <path d="M148 678 70 410 261 304M166 676 89 418 273 316" fill="none" stroke="#19132a" stroke-width="11" />
+      <path d="M171 675 94 420 275 319M152 661 82 421" fill="none" stroke="#ed875a" stroke-width="3" />
+      <path d="M103 687Q-3 434 76 417T265 309" fill="none" stroke="#181323" stroke-width="4" />
+      <circle cx="80" cy="414" r="21" fill="#171225" stroke="#ac5661" stroke-width="4" />
+      <circle cx="80" cy="414" r="8" fill="url(#wb-brass)" />
       <g transform="translate(324 399) rotate(-25)">
-        <rect x="-29" y="-121" width="58" height="81" rx="14" fill="url(#brass)" stroke="#efa36a" stroke-width="2"/>
-        <path d="M-85 0Q-66-86 0-86T85 0Z" fill="url(#brass)" stroke="#fb9965" stroke-width="2"/>
-        <path d="M-70-29q26-55 79-52" fill="none" stroke="#ffc58b" stroke-width="3" opacity=".52"/>
-        <ellipse rx="86" ry="19" fill="#ffcc74" stroke="#ff995c" stroke-width="5"/>
-        <ellipse rx="73" ry="15" fill="#fff2b8"/>
-        <circle cy="4" r="17" fill="#fff8d4"/>
-        <ellipse cy="15" rx="112" ry="64" fill="url(#lamplight)" opacity=".5"/>
+        <rect x="-29" y="-121" width="58" height="81" rx="14" fill="url(#wb-brass)" stroke="#efa36a" stroke-width="2" />
+        <path d="M-85 0Q-66-86 0-86T85 0Z" fill="url(#wb-brass)" stroke="#fb9965" stroke-width="2" />
+        <path d="M-70-29q26-55 79-52" fill="none" stroke="#ffc58b" stroke-width="3" opacity=".52" />
+        <ellipse rx="86" ry="19" fill="#ffcc74" stroke="#ff995c" stroke-width="5" />
+        <ellipse rx="73" ry="15" fill="#fff2b8" />
+        <circle cy="4" r="17" fill="#fff8d4" />
+        <ellipse cy="15" rx="112" ry="64" fill="url(#wb-lamplight)" opacity=".48" />
       </g>
-      <!-- Books and coffee. -->
-      <ellipse cx="151" cy="763" rx="217" ry="18" fill="#0e0c20" opacity=".77"/>
-      {books.map((color,i)=><g transform={`translate(${i*14-42} ${738-i*27}) skewX(-4)`}>
-        <path d="M0 0 55-25H251L196 0Z" fill={i===2?'#bf6f54':color}/>
-        <path d="M190 0 250-25v25l-60 25Z" fill="#f5b97c" stroke={color} stroke-width="4"/>
-        <path d="M195 8 245-14M195 17 245-5" fill="none" stroke="#c77955"/>
-        <rect width="193" height="26" rx="5" fill={color}/>
-        <path stroke="#dd9364" stroke-width="3" d="M125 3v20m7-20v20m34-20v20"/>
-      </g>)}
-      <ellipse cx="419" cy="749" rx="129" ry="20" fill="#21142e" opacity=".78"/>
-      <path d="M341 662Q281 641 299 690 307 713 343 716" fill="none" stroke="#ffac6a" stroke-width="17"/>
-      <path d="M341 662Q281 641 299 690 307 713 343 716" fill="none" stroke="#9c4040" stroke-width="12"/>
-      <path d="M326 639H435L429 726Q427 751 380 751T332 726Z" fill="url(#ceramic)"/>
-      <ellipse cx="380" cy="639" rx="54" ry="12" fill="#7e3d39" stroke="#ffb878" stroke-width="4"/>
-      <ellipse cx="380" cy="642" rx="48" ry="8" fill="#291325"/>
-      <path d="M344 643q23 7 56 4" fill="none" stroke="#d06d47" stroke-width="2"/>
-      <path d="m371 682-12 11 12 11m28-22 12 11-12 11m-10-28-10 34" fill="none" stroke="#ffc69c" stroke-width="4" stroke-linecap="round"/>
-      <g fill="none" stroke="#fff2c8" stroke-linecap="round">
-        {[0,1,2].map(i=><path class="steam" style={`animation-delay:-${i*1.9}s`} stroke-width={i===1?5:3} d={`M${364+i*17} 640c22-40-38-54-4-90s-24-63-8-97`}/>)}
-      </g>
-    </g>
-    <g class="cool">
-      <ellipse class="reflection" cx="1263" cy="716" rx="430" ry="106" fill="url(#indigo)"/>
-      <ellipse cx="1326" cy="700" rx="224" ry="18" fill="#09081a" opacity=".75"/>
-      <path d="M1311 568Q1291 682 1355 685T1574 658M1252 602Q1221 674 1157 678T983 655" stroke="#141326" stroke-width="6" fill="none"/>
-      <path d="M1194 683 1360 694 1408 727 1140 705Z" fill="#544b89" stroke="#aba4f7" stroke-width="2"/>
-      <path d="M1140 705 1408 727v7l-268-22Z" fill="#10112e"/>
-      <path d="M1249 610H1320L1314 705 1232 699Z" fill="url(#metal)"/>
-      <!-- Keyboard. -->
-      <g class="keys">
-      <path d="M979 704 1403 741 1530 898 854 802Z" fill="#14132f" stroke="#6a519e" stroke-width="2"/>
-      <path d="M1013 721 1324 755 1298 847 924 795Z" fill="#090c28" stroke="#59558e" stroke-width="5"/>
-      {keys.map((row,y)=>row.map((size,i)=>{
-        const d=key(row.slice(0,i).reduce((a,b)=>a+b,0),y,size-.12);
-        return <g>
-          <path d={d} transform="translate(0 5)" fill="#413e83"/>
-          <path d={d} fill={(!i&&!y)||(y===2&&i===12)?'#ff967e':(y===4||!i||size>1)?'#9287dc':'#5a5998'} stroke="#b3afff" stroke-width=".75"/>
+
+      <!-- Stacked books projected with the shared 3D perspective camera -->
+      <path d={bookShadow} fill="#0b091b" opacity=".58" />
+      {books3D.map((b) => (
+        <g>
+          <path d={b.pages} fill="#f2be8a" />
+          {b.pageLines.map((d) => <path d={d} stroke="#c7835c" stroke-width="1" fill="none" opacity=".75" />)}
+          <path d={b.frontSpine} fill={b.spine} stroke="#1d1833" stroke-width="1" />
+          <path d={b.topFace} fill={b.top} stroke="#1c1630" stroke-width="1" />
+          <path d={b.lipTop} stroke={b.cover} stroke-width="3.2" fill="none" />
+          <path d={b.lipBot} stroke={b.spine} stroke-width="2.6" fill="none" />
+          {b.bands.map((d) => <path d={d} stroke={b.band} stroke-width="2.6" fill="none" opacity=".82" />)}
         </g>
-      }))}
-      <ellipse cx="1399" cy="796" rx="54" ry="15" fill="#0b0b21"/>
-      <path d="M1357 770c15-49 73-29 82 9 6 30-98 25-82-9" fill="url(#metal)" stroke="#8980d1" stroke-width="2"/>
-      <path d="m1383 744 10 19" stroke="#11102d" stroke-width="3"/>
-      <path d="m1387 750 3 6" stroke="#f8969a" stroke-width="4"/>
+      ))}
+
+      <!-- Coffee mug with soft cast shadow + tight contact shadow -->
+      <ellipse cx="426" cy="750" rx="112" ry="20" fill="url(#wb-shadow-soft)" opacity=".85" />
+      <ellipse cx="381" cy="749" rx="54" ry="11" fill="#130c21" opacity=".82" />
+      <path d="M341 662Q281 641 299 690 307 713 343 716" fill="none" stroke="#ffac6a" stroke-width="17" />
+      <path d="M341 662Q281 641 299 690 307 713 343 716" fill="none" stroke="#9c4040" stroke-width="12" />
+      <path d="M326 639H435L429 726Q427 751 380 751T332 726Z" fill="url(#wb-ceramic)" />
+      <path d="M337 654L341 726" stroke="#ffd49f" stroke-width="3.5" stroke-linecap="round" opacity=".32" />
+      <ellipse cx="380" cy="639" rx="54" ry="12" fill="#7e3d39" stroke="#ffb878" stroke-width="4" />
+      <ellipse cx="380" cy="642" rx="48" ry="8" fill="#291325" />
+      <path d="M344 643q23 7 56 4" fill="none" stroke="#d06d47" stroke-width="2" />
+      <path d="m371 682-12 11 12 11m28-22 12 11-12 11m-10-28-10 34" fill="none" stroke="#ffc69c" stroke-width="4" stroke-linecap="round" />
+      <g fill="none" stroke="#fff2c8" stroke-linecap="round">
+        {[0, 1, 2].map((i) => (
+          <path class="steam" style={`animation-delay:-${i * 1.9}s`} stroke-width={i === 1 ? 5 : 3} d={`M${364 + i * 17} 640c22-40-38-54-4-90s-24-63-8-97`} />
+        ))}
       </g>
-      <!-- Potted plant on the far edge. -->
-      <ellipse cx="1562" cy="733" rx="100" ry="15" fill="#161428"/>
-      <g transform="translate(1561 637)">
-        {[-55,-29,-14,4,19,39,61].map((a,i)=><use href="#frond" transform={`rotate(${a}) scale(${1+i%2*.4} ${.87+i%4*.27})`}/>)}
+    </g>
+
+    <!-- Right workstation zone: unified 3D perspective for monitor stand, ceramic plant, deskmat, 65% keyboard and ergonomic mouse. -->
+    <g class="cool">
+      <!-- Ambient indigo screen glow on desk -->
+      <ellipse class="reflection" cx="1236" cy="724" rx="400" ry="96" fill="url(#wb-indigo)" />
+
+      <!-- Potted ceramic desk plant tucked cleanly behind-right of monitor -->
+      <g class="plant">
+        <ellipse cx={r1(plBaseC[0] + 8)} cy={r1(plBaseC[1] + 5)} rx={r1(plRxBot * 1.48)} ry={r1(plRyBot * 2.1)} fill="url(#wb-shadow-soft)" />
+        <ellipse cx={r1(plBaseC[0])} cy={r1(plBaseC[1] + 1)} rx={r1(plRxBot * 1.08)} ry={r1(plRyBot * 1.2)} fill="#0d0b1e" opacity=".78" />
+        <g transform={`translate(${r1(plTopC[0])} ${r1(plTopC[1])})`}>
+          {plantLeaves.map((leaf) => (
+            <g>
+              <path d={leaf.d} fill={leaf.fill} stroke={leaf.rim} stroke-width="1.15" stroke-linejoin="round" />
+              <path d={leaf.vein} fill="none" stroke={leaf.rim} stroke-width="1" opacity=".48" stroke-linecap="round" />
+            </g>
+          ))}
+        </g>
+        <path d={potBodyPath} fill="url(#wb-pot)" stroke="#5b5086" stroke-width="1.5" />
+        {potFlutes.map((d) => <path d={d} stroke="#141127" stroke-width="1.3" opacity=".48" />)}
+        <ellipse cx={r1(plTopC[0])} cy={r1(plTopC[1])} rx={r1(plRxTop)} ry={r1(plRyTop)} fill="#181229" stroke="#8f80c2" stroke-width="3" />
+        <ellipse cx={r1(plTopC[0])} cy={r1(plTopC[1] + 1)} rx={r1(plRxTop * 0.86)} ry={r1(plRyTop * 0.68)} fill="#22172f" />
       </g>
-      <path d="M1491 617H1630L1616 727Q1559 746 1508 727Z" fill="url(#metal)" stroke="#6d60aa" stroke-width="2"/>
-      <path d="M1491 617Q1560 630 1630 617" stroke="#a690e3" stroke-width="6" fill="none"/>
+
+      <!-- Monitor rear 3D housing edge, tidy tucked cable & brushed aluminum stand -->
+      <path d={tidyCablePath} stroke="#131329" stroke-width="4.5" fill="none" stroke-linecap="round" />
+      <path d={standShadow} fill="#0a091b" opacity=".55" />
+      <path d={standBaseBot} fill="#12132e" />
+      <path d={standBaseTop} fill="url(#wb-stand-base)" stroke="#8b83d4" stroke-width="1.3" />
+      <path d={neckSide} fill="#1b1b3d" />
+      <path d={neckFront} fill="url(#wb-metal)" stroke="#625aa1" stroke-width="1" />
+      <path d={neckHighlight} stroke="#b2aaff" stroke-width="1.6" opacity=".6" />
+      <path d={monLeftRim} fill="#25244a" stroke="#6d64ab" stroke-width="1" />
+      <path d={monBottomRim} fill="#14152e" />
+
+      <!-- Deskmat, 65% mechanical keyboard & sculpted ergonomic wireless mouse -->
+      <g class="peripherals">
+        <path d={padShadowPath} fill="#080817" opacity=".68" />
+        <path d={padRimPath} fill="#0d0e24" stroke="#363263" stroke-width="1.2" />
+        <path d={padTopPath} fill="url(#wb-mat)" stroke="#6c62ad" stroke-width="1.5" />
+        <path d={padStitchPath} fill="none" stroke="#8f85d4" stroke-width="1" stroke-dasharray="5 5" opacity=".32" />
+
+        <!-- 65% mechanical keyboard -->
+        <path d={kbShadow} fill="#080818" opacity=".76" />
+        <path d={kbCaseLeft} fill="#343269" stroke="#7c74c2" stroke-width="1" />
+        <path d={kbCaseFront} fill="#181938" stroke="#474280" stroke-width="1" />
+        <path d={kbCaseTop} fill="url(#wb-kb-case)" stroke="#7c75c4" stroke-width="1.2" />
+        <path d={kbWell} fill="#0c0e24" />
+        <path d={kbBevelHighlight} fill="none" stroke="#b6afff" stroke-width="1.2" opacity=".5" />
+        {keycaps.map((k) => (
+          <g>
+            <path d={k.left} fill={k.leftFill} />
+            <path d={k.front} fill={k.frontFill} />
+            <path d={k.top} fill={k.topFill} stroke="#bcb7ff" stroke-width=".55" stroke-opacity=".55" />
+          </g>
+        ))}
+
+        <!-- Sleek sculpted 3D ergonomic wireless mouse -->
+        <g class="mouse">
+          <path d={mouseAmbientShadow} fill="#070716" opacity=".46" />
+          <path d={mouseContactShadow} fill="#060614" opacity=".84" />
+          <path d={mouseBodyPath} fill="url(#wb-mouse-body)" />
+          <g clip-path="url(#wb-mouse-clip)">
+            <path d={mouseRightShadow} fill="#0e0f26" opacity=".46" />
+            <path d={mouseLowerSkirt} fill="#101129" opacity=".88" />
+            <path d={mouseSheen} fill="url(#wb-mouse-sheen)" />
+            <path d={sideBtn1} fill="#363369" stroke="#8e87d9" stroke-width=".75" stroke-opacity=".75" />
+            <path d={sideBtn2} fill="#363369" stroke="#8e87d9" stroke-width=".75" stroke-opacity=".75" />
+            <path d={buttonSeam} fill="none" stroke="#141530" stroke-width="1.15" stroke-linecap="round" opacity=".68" />
+            <path d={buttonSplit} fill="none" stroke="#11122a" stroke-width="1.65" stroke-linecap="round" />
+            <path d={buttonSplitHighlight} fill="none" stroke="#bdb7ff" stroke-width=".85" stroke-linecap="round" opacity=".45" />
+            <path d={wheelWell} fill="#0b0c22" stroke="#4f4987" stroke-width=".8" />
+            <path d={wheelBody} fill="#5c5796" stroke="#b6afff" stroke-width=".9" stroke-linejoin="round" />
+            {wheelGrooves.map((d) => <path d={d} stroke="#1a1938" stroke-width="1.15" stroke-linecap="round" />)}
+            <circle cx={r1(dpiLed[0])} cy={r1(dpiLed[1])} r="1.7" fill="#ff9882" />
+            <path d={mouseSkirtRim} fill="none" stroke="#7d76c4" stroke-width="1.1" stroke-linecap="round" opacity=".52" />
+          </g>
+          <path d={mouseBodyPath} fill="none" stroke="#978fde" stroke-width="1.1" stroke-opacity=".62" stroke-linejoin="round" />
+        </g>
+      </g>
     </g>
   </svg>
-  <svg class="monitor" viewBox="0 0 420 266">
-    <defs>
-      <linearGradient id="lcd" x2=".92" y2="1">
-        <stop stop-color="#282b5e"/><stop offset=".55" stop-color="#161932"/><stop offset="1" stop-color="#292450"/>
-      </linearGradient>
-    </defs>
-    <rect x="1" y="1" width="418" height="264" rx="10" fill="#0b0c1c" stroke="#9385ce" stroke-width="2"/>
-    <rect x="11" y="11" width="398" height="232" rx="4" fill="url(#lcd)"/>
-    <path d="M11 37H409M50 37v162M11 199H409" stroke="#565480"/>
-    <circle cx="24" cy="24" r="3.6" fill="#ff9283"/>
-    <circle cx="37" cy="24" r="3.6" fill="#ffcf86"/>
-    <circle cx="50" cy="24" r="3.6" fill="#79dcca"/>
-    <path d="M78 37h82" stroke="#be9aff" stroke-width="2"/>
-    <g fill="#ccc2ff" font-family="Consolas,monospace" font-size="12">
-      <text x="89" y="28">main.rs</text>
-      <text x="179" y="28" opacity=".6">Cargo.toml</text>
-      <text x="353" y="28">M4QSZ</text>
-      {Array.from({length:7},(_,i)=><text x="27" y={62+i*20} opacity=".6">{i+1}</text>)}
-    </g>
-    <g font-family="Consolas,monospace" font-size="16" fill="#ede4ff">
-      <text x="69" y="62"><tspan fill="#ff92cc">fn </tspan><tspan fill="#85e0ff">main</tspan>{'() {'}</text>
-      <text x="94" y="82"><tspan fill="#ff92cc">let </tspan>apps = [</text>
-      <text x="118" y="102" fill="#ffca90">"Cockpit", "Cluster",</text>
-      <text x="118" y="122" fill="#ffca90">"Kepler", "Tess"</text>
-      <text x="94" y="142">];</text>
-      <text x="94" y="162"><tspan fill="#85e0ff">println!</tspan>{'("'}<tspan fill="#ffc09d">{'{apps:?}'}</tspan>{'");'}</text>
-      <text x="69" y="182">{'}'}</text>
-      <text x="26" y="225" fill="#85e3c5">~/dev ❯</text>
-      <svg x="108" y="207" width="90" height="25">
-        <text class="command" y="18" textLength="90" lengthAdjust="spacingAndGlyphs">{command}</text>
-      </svg>
-      <g class="typing"><rect class="caret" x="198" y="212" width="9" height="16" fill="#ffe1ab"/></g>
-    </g>
-    <path d="M11 237H409V243H11Z" fill="#7464c9"/>
-    <circle cx="210" cy="254" r="2.1" fill="#c5bdfd"/>
-  </svg>
+
+  <!-- Monitor sits in a shared CSS 3D stage locked to the exact same camera as `proj()`. -->
+  <div class="monitor-stage">
+    <svg class="monitor" viewBox="0 0 456 284">
+      <defs>
+        <linearGradient id="wb-lcd" x2=".92" y2="1">
+          <stop stop-color="#26295c" />
+          <stop offset=".55" stop-color="#141730" />
+          <stop offset="1" stop-color="#27224d" />
+        </linearGradient>
+        <linearGradient id="wb-glass" x1="0" y1="0" x2=".85" y2=".9">
+          <stop stop-color="#ffffff" stop-opacity=".09" />
+          <stop offset=".38" stop-color="#c9c2ff" stop-opacity=".02" />
+          <stop offset=".42" stop-color="#ffffff" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+      <rect x="1.5" y="1.5" width="453" height="281" rx="11" fill="#0b0c1c" stroke="#988bd6" stroke-width="2.2" />
+      <rect x="11" y="11" width="434" height="250" rx="5" fill="url(#wb-lcd)" />
+      <path d="M11 38H445M52 38v176M11 214H445" stroke="#565480" />
+      <circle cx="25" cy="24.5" r="3.8" fill="#ff9283" />
+      <circle cx="38.5" cy="24.5" r="3.8" fill="#ffcf86" />
+      <circle cx="52" cy="24.5" r="3.8" fill="#79dcca" />
+      <path d="M82 38h86" stroke="#be9aff" stroke-width="2" />
+      <g fill="#ccc2ff" font-family="Consolas,monospace" font-size="12.5">
+        <text x="94" y="29">main.rs</text>
+        <text x="188" y="29" opacity=".58">Cargo.toml</text>
+        <text x="386" y="29">M4QSZ</text>
+        {Array.from({ length: 7 }, (_, i) => <text x="28" y={65 + i * 21} opacity=".58">{i + 1}</text>)}
+      </g>
+      <g font-family="Consolas,monospace" font-size="16.5" fill="#ede4ff">
+        <text x="72" y="65"><tspan fill="#ff92cc">fn </tspan><tspan fill="#85e0ff">main</tspan>{'() {'}</text>
+        <text x="98" y="86"><tspan fill="#ff92cc">let </tspan>apps = [</text>
+        <text x="124" y="107" fill="#ffca90">"Cockpit", "Cluster",</text>
+        <text x="124" y="128" fill="#ffca90">"Kepler", "Tess"</text>
+        <text x="98" y="149">];</text>
+        <text x="98" y="170"><tspan fill="#85e0ff">println!</tspan>{'("'}<tspan fill="#ffc09d">{'{apps:?}'}</tspan>{'");'}</text>
+        <text x="72" y="191">{'}'}</text>
+        <text x="27" y="241" fill="#85e3c5">~/dev ❯</text>
+        <svg x="112" y="222" width="96" height="26">
+          <text class="command" y="19" textLength="94" lengthAdjust="spacingAndGlyphs">{command}</text>
+        </svg>
+        <g class="typing"><rect class="caret" x="208" y="227" width="9.5" height="17" fill="#ffe1ab" /></g>
+      </g>
+      <path d="M11 255H445V261H11Z" fill="#7464c9" />
+      <rect x="11" y="11" width="434" height="250" rx="5" fill="url(#wb-glass)" />
+      <circle cx="228" cy="272" r="2.2" fill="#c5bdfd" />
+    </svg>
+  </div>
 </div>
+
 <style>
   /* The back edge of the table is the shared anchor at y=660. */
   .bench {
-    position:absolute;
-    width:min(100%,190svh,2140px);
-    aspect-ratio:1600/1080;
-    top:var(--sill);
-    left:50%;
-    transform:translateX(-50%);
-    container-type:inline-size;
+    position: absolute;
+    width: min(100%, 190svh, 2140px);
+    aspect-ratio: 1600 / 1080;
+    top: var(--sill);
+    left: 50%;
+    transform: translateX(-50%);
+    container-type: inline-size;
+    --cool-shift: 0;
   }
-  .objects { position:absolute; width:200%; left:-50%; top:-46.2963%; }
+  .objects {
+    position: absolute;
+    width: 200%;
+    left: -50%;
+    top: -46.2963%;
+  }
+  .cool {
+    transform: translateX(calc(var(--cool-shift) * 16px));
+  }
+  .monitor-stage {
+    position: absolute;
+    inset: 0;
+    perspective: 90cqw;
+    perspective-origin: 50% -18.5185%;
+    translate: calc(var(--cool-shift) * 1%) 0;
+  }
   .monitor {
-    position:absolute;
-    width:26.25%;
-    left:67.5%;
-    top:-27.78%;
-    transform-origin:50% 37.6%;
-    transform:perspective(65cqw) rotateY(-24deg);
-    box-shadow:6px 0 #131328, 8px -1px #554e82, 0 6px 34px #30258d99;
-    border-radius:3%;
+    position: absolute;
+    width: 28.5%;
+    height: 26.2963%;
+    left: 71.25%;
+    top: -24.6296%;
+    transform-origin: 50% 50%;
+    transform: translateZ(-27.8125cqw) rotateY(-16deg);
+    box-shadow: 0 10px 36px #2d23888c;
+    border-radius: 3%;
   }
-  .steam { opacity:.22; }
-  @media (prefers-reduced-motion:no-preference) {
-    .steam {stroke-dasharray:85 210; animation:vapor 5.7s ease-out infinite}
-    .command {animation:command 9s steps(9) infinite -8s}
-    .typing {animation:position 9s steps(9) infinite -8s}
-    .caret {animation:blink 1.2s steps(1) infinite}
-    .reflection {animation:lit 9s ease-in-out infinite -8s}
+  .steam {
+    opacity: .22;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .steam {
+      stroke-dasharray: 85 210;
+      animation: vapor 5.7s ease-out infinite;
+    }
+    .command {
+      animation: command 9s steps(9) infinite -8s;
+    }
+    .typing {
+      animation: position 9s steps(9) infinite -8s;
+    }
+    .caret {
+      animation: blink 1.2s steps(1) infinite;
+    }
+    .reflection {
+      animation: lit 9s ease-in-out infinite -8s;
+    }
   }
   @keyframes vapor {
-    0% {stroke-dashoffset:85;opacity:0}
-    25% {opacity:.46}
-    100% {stroke-dashoffset:-160;opacity:0;transform:translateX(18px)}
+    0% { stroke-dashoffset: 85; opacity: 0; }
+    25% { opacity: .46; }
+    100% { stroke-dashoffset: -160; opacity: 0; transform: translateX(18px); }
   }
-  @keyframes command {0% {clip-path:inset(0 90px 0 0)}
-    18%,71% {clip-path:inset(0)}
-    71.01%,100% {clip-path:inset(0 90px 0 0)}}
+  @keyframes command {
+    0% { clip-path: inset(0 96px 0 0); }
+    18%, 71% { clip-path: inset(0); }
+    71.01%, 100% { clip-path: inset(0 96px 0 0); }
+  }
   @keyframes position {
-    0% {transform:translateX(-90px)}
-    18%,71% {transform:translateX(0)}
-    71.01%,100% {transform:translateX(-90px)}
+    0% { transform: translateX(-96px); }
+    18%, 71% { transform: translateX(0); }
+    71.01%, 100% { transform: translateX(-96px); }
   }
-  @keyframes blink {50% {opacity:0}}
-  @keyframes lit {0%,100% {opacity:.56} 22%,32% {opacity:.92} 50% {opacity:.7}}
-  @media (min-width:741px) {
-    .keys {transform:translate(407px,127px) scale(.76,.84)}
+  @keyframes blink {
+    50% { opacity: 0; }
   }
-  @media (min-width:741px) and (max-width:1000px) {
-    .monitor {left:71%}
-    .cool {transform:translateX(56px)}
-    .warm {transform:translateX(-56px)}
+  @keyframes lit {
+    0%, 100% { opacity: .56; }
+    22%, 32% { opacity: .92; }
+    50% { opacity: .7; }
   }
-  @media (max-width:740px) {
-    .bench {width:133%}
-    .warm {transform:translateX(196px)}
-    .cool {transform:translateX(-220px)}
-    .monitor {left:53.75%}
+  @media (min-width: 741px) and (max-width: 1000px) {
+    .bench { --cool-shift: 1.5; }
+    .warm { transform: translateX(-52px); }
+  }
+  @media (max-width: 740px) {
+    .bench {
+      width: 133%;
+      --cool-shift: -14.5;
+    }
+    .warm { transform: translateX(186px); }
   }
 </style>

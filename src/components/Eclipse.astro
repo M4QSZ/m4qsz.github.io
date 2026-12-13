@@ -144,16 +144,27 @@ const rings = [
     display: grid;
     place-items: center;
     height: clamp(250px, 36vw, 438px);
-    background: radial-gradient(ellipse at 50% 52%, #35215e, transparent 70%);
+    background: radial-gradient(
+      ellipse closest-side at 50% 54%,
+      color-mix(in oklab, #35215e 90%, transparent) 0%,
+      color-mix(in oklab, #251748 52%, transparent) 48%,
+      transparent 96%
+    );
   }
   .sky, .eclipse {
     position: absolute;
     z-index: -1;
     pointer-events: none;
-    mask-image: linear-gradient(transparent, black 18% 82%, transparent);
   }
-  .sky { color: #d7d4ff; }
-  .eclipse { width: min(120%, 780px); height: 150%; }
+  .sky {
+    color: #d7d4ff;
+    mask-image: linear-gradient(transparent 0%, black 22% 80%, transparent 100%);
+  }
+  .eclipse {
+    width: min(120%, 780px);
+    height: 150%;
+    mask-image: linear-gradient(transparent 6%, black 28% 78%, transparent 98%);
+  }
   .cosmos h2 {
     transform: translateY(-.65em);
     font-size: clamp(1.35rem, 3.5vw, 2.75rem);

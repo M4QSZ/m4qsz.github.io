@@ -10,7 +10,7 @@
 }
 .intro {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   text-align: center;
   text-shadow: 0 3px 22px #0b0c29a3;
 }
@@ -115,6 +115,7 @@
 }
 .dock {
   position: absolute;
+  z-index: 3;
   bottom: clamp(26px, 4vh, 64px);
   justify-self: center;
   display: flex;
@@ -167,7 +168,7 @@
   padding-block: clamp(65px, 8vw, 125px);
 }
 .work {
-  padding-top: 0;
+  padding-top: clamp(32px, 4.5vw, 68px);
   scroll-margin-top: 105px;
 }
 .work h2,

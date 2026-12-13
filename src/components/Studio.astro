@@ -180,10 +180,27 @@ const light = ['#ffbd85','#fedbb1','#c396fc','#94b7ff'];
   .workspace {
     position:absolute;
     inset:0;
+    z-index:0;
     pointer-events:none;
     --sill: 73%;
     background: #100f20;
   }
+  .workspace::after {
+    content:'';
+    position:absolute;
+    inset:auto 0 0;
+    z-index:1;
+    height:clamp(88px,14svh,156px);
+    pointer-events:none;
+    background:linear-gradient(
+      to bottom var(--in-oklab),
+      transparent 0%,
+      color-mix(in oklab, var(--bg) 36%, transparent) 38%,
+      color-mix(in oklab, var(--bg) 82%, transparent) 74%,
+      var(--bg) 100%
+    );
+  }
+  .workspace :global(.motion) { z-index: 2; }
   .panorama, canvas, .window {
     position:absolute;
     inset:0 0 auto;
