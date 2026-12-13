@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 150" fill="none">
+  <defs>
+    <linearGradient id="trail" gradientUnits="userSpaceOnUse" x1="25" y1="95" x2="159" y2="90">
+      <stop stop-color="#9384ff" stop-opacity="0"/>
+      <stop offset=".42" stop-color="#b49aff"/>
+      <stop offset="1" stop-color="#ffbd9d"/>
+    </linearGradient>
+    <linearGradient id="far" gradientUnits="userSpaceOnUse" x1="127" y1="52" x2="217" y2="46">
+      <stop stop-color="#ffd6b9"/>
+      <stop offset=".45" stop-color="#ffaf9f"/>
+      <stop offset="1" stop-color="#d097dd"/>
+    </linearGradient>
+    <linearGradient id="fold" gradientUnits="userSpaceOnUse" x1="175" y1="113" x2="211" y2="43">
+      <stop stop-color="#ae8df7"/>
+      <stop offset=".46" stop-color="#6952b0"/>
+      <stop offset="1" stop-color="#493873"/>
+    </linearGradient>
+    <linearGradient id="near" gradientUnits="userSpaceOnUse" x1="203" y1="65" x2="251" y2="100">
+      <stop stop-color="#f6efff"/>
+      <stop offset=".42" stop-color="#d3c3ff"/>
+      <stop offset=".78" stop-color="#b79bf8"/>
+      <stop offset="1" stop-color="#ffb9af"/>
+    </linearGradient>
+    <linearGradient id="edge" gradientUnits="userSpaceOnUse" x1="233" y1="114" x2="265" y2="40">
+      <stop stop-color="#ffb59c"/>
+      <stop offset=".5" stop-color="#ffe3cf"/>
+      <stop offset="1" stop-color="#fff6eb" stop-opacity=".2"/>
+    </linearGradient>
+  </defs>
+  <path d="M25 99C59 106 105 61 120 85C132 105 94 136 87 117C79 95 129 111 157 85" stroke="url(#trail)" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="M42 101Q63 98 80 89" stroke="#9984ff" stroke-opacity=".45" stroke-linecap="round"/>
+  <path fill="#463264" d="M166 75L279 17 178 120Z"/>
+  <path fill="url(#fold)" d="M166 75L279 17 184 82 178 120Z"/>
+  <path fill="#ffbcad" d="M178 120L184 82 187 84Z"/>
+  <path fill="url(#far)" d="M119 52L279 17 166 75Z"/>
+  <path fill="#fff3dc" fill-opacity=".47" d="M119 52L279 17 144 64Z"/>
+  <path fill="#fff8eb" d="M119 52L279 17 127 52Z"/>
+  <path fill="#fbc6ed" d="M166 75L279 17 166.5 77Z"/>
+  <path fill="url(#near)" d="M184 82L279 17 233 114Z"/>
+  <path fill="#9b78e5" fill-opacity=".32" d="M184 82L233 114 244 90Z"/>
+  <path fill="url(#edge)" d="M233 114L279 17 226 109.4Z"/>
+  <path fill="#fff9ff" d="M184 82L279 17 188 82Z"/>
+  <path d="M-7-4L-12 0-7 4M2-6L-2 6M7-4L12 0 7 4" transform="translate(225 77) rotate(-28)" stroke="#524181" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path fill="#c6b4ff" d="M106 29Q107 37 113 38Q107 39 106 47Q105 39 99 38Q105 37 106 29Z"/>
+  <path fill="#ffc6a8" d="M276 78Q277 88 284 89Q277 90 276 100Q275 90 268 89Q275 88 276 78Z"/>
+  <circle cx="292" cy="73" r="1.6" fill="#b69aff"/>
+  <circle cx="86" cy="55" r="1.4" fill="#ffbbad"/>
+</svg>

@@ -1,0 +1,178 @@
+---
+interface Props { en: boolean }
+import MotionButton from './MotionButton.astro';
+const { en } = Astro.props;
+
+// A repeatable star tile keeps the static HTML small and identical on each build.
+const stars = Array.from({ length: 84 }, (_, i) =>
+  `M${(i * 137 + i * i * 11) % 509} ${(i * 231 + i * i * 17) % 397}h.1`
+);
+const rings = [
+  [270, 56, 0.9, 0.6], [279, 59, 3, 0.24], [286, 62, 1.4, 0.86],
+  [293, 65, 6, 0.34], [299, 68, 1.5, 1], [310, 72, 0.9, 0.7],
+  [333, 82, 0.8, 0.56],
+];
+---
+<div class="cosmos">
+  <svg class="sky" width="100%" height="100%" aria-hidden="true">
+    <defs>
+      <pattern id="stars" width="509" height="397" patternUnits="userSpaceOnUse"
+        stroke="currentColor" stroke-linecap="round">
+        <path d={stars.slice(0,56).join('')} opacity=".48" stroke-width="1.3"/>
+        <path d={stars.slice(56,78).join('')} opacity=".78" stroke-width="1.8"/>
+        <path d={stars.slice(78).join('')} stroke-width="2.4"/>
+      </pattern>
+      <radialGradient id="star-light">
+        <stop stop-color="#fff"/>
+        <stop offset=".15" stop-color="#cfcdff" stop-opacity=".7"/>
+        <stop offset="1" stop-color="#8873ff" stop-opacity="0"/>
+      </radialGradient>
+      <g id="spark">
+        <circle r="16" fill="url(#star-light)"/>
+        <path d="M0-9 Q.6-.6 7 0 Q.6.6 0 9 Q-.6.6-7 0 Q-.6-.6 0-9" fill="#fffaff"/>
+      </g>
+      <linearGradient id="trail">
+        <stop stop-color="#afa2ff" stop-opacity="0"/>
+        <stop offset="1" stop-color="#fff"/>
+      </linearGradient>
+      <g id="meteor">
+        <path d="M-130 0 0-1V1Z" fill="url(#trail)"/>
+        <circle r="5" fill="url(#star-light)"/>
+      </g>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#stars)"/>
+    <g class="twinkle">
+      <use href="#spark" x="9%" y="17%"/>
+      <use href="#spark" x="43%" y="66%"/>
+      <use href="#spark" x="88%" y="74%"/>
+      <use href="#spark" x="61%" y="23%"/>
+    </g>
+    <g class="twinkle late">
+      <use href="#spark" x="39%" y="21%"/>
+      <use href="#spark" x="14%" y="81%"/>
+      <use href="#spark" x="53%" y="49%"/>
+      <use href="#spark" x="95%" y="20%"/>
+    </g>
+    <use class="shoot" href="#meteor" x="65%" y="9%" opacity="0"/>
+    <use class="shoot late" href="#meteor" x="98%" y="57%" opacity="0"/>
+  </svg>
+
+  <svg class="eclipse" viewBox="-400 -400 800 800" aria-hidden="true">
+    <defs>
+      <radialGradient id="corona">
+        <stop offset=".46" stop-color="#ffb178"/>
+        <stop offset=".51" stop-color="#ff8768" stop-opacity=".9"/>
+        <stop offset=".56" stop-color="#f47186" stop-opacity=".51"/>
+        <stop offset=".69" stop-color="#a15aff" stop-opacity=".21"/>
+        <stop offset="1" stop-color="#664af7" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="rim" x1="0" y1=".85" x2=".76" y2="0">
+        <stop stop-color="#6d5dde"/>
+        <stop offset=".28" stop-color="#bc9aff"/>
+        <stop offset=".54" stop-color="#ff9b9d"/>
+        <stop offset=".82" stop-color="#ffbc74"/>
+        <stop offset="1" stop-color="#fff6cc"/>
+      </linearGradient>
+      <radialGradient id="shadow" fx=".29" fy=".73">
+        <stop stop-color="#161137"/>
+        <stop offset=".68" stop-color="#090921"/>
+        <stop offset=".91" stop-color="#100d2b"/>
+        <stop offset=".985" stop-color="#30204b"/>
+        <stop offset="1" stop-color="#985774"/>
+      </radialGradient>
+      <linearGradient id="bands" gradientUnits="userSpaceOnUse" x1="-333" x2="333">
+        <stop stop-color="#babaff"/>
+        <stop offset=".22" stop-color="#8779ff"/>
+        <stop offset=".44" stop-color="#be9fff"/>
+        <stop offset=".69" stop-color="#ffd2e0"/>
+        <stop offset=".9" stop-color="#ffa179"/>
+        <stop offset="1" stop-color="#fffad9"/>
+      </linearGradient>
+      <radialGradient id="sunrise">
+        <stop stop-color="#fff"/>
+        <stop offset=".09" stop-color="#fff4ce"/>
+        <stop offset=".22" stop-color="#ffca89" stop-opacity=".72"/>
+        <stop offset=".48" stop-color="#ff9857" stop-opacity=".31"/>
+        <stop offset="1" stop-color="#ff6754" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="moon" cx=".76" cy=".18" r=".82">
+        <stop stop-color="#ffddc6"/>
+        <stop offset=".24" stop-color="#dc89a9"/>
+        <stop offset=".55" stop-color="#684799"/>
+        <stop offset=".91" stop-color="#201846"/>
+        <stop offset="1" stop-color="#423471"/>
+      </radialGradient>
+      <g id="near-rings" fill="none" stroke="url(#bands)">
+        {rings.map(([x,y,width,opacity]) => (
+          <path d={`M-${x} 0 A${x} ${y} 0 0 0 ${x} 0`} stroke-width={width} opacity={opacity}/>
+        ))}
+      </g>
+    </defs>
+
+    <circle r="400" fill="url(#corona)"/>
+    <circle r="261" stroke="#cbacff" stroke-opacity=".24" fill="none"/>
+    <circle r="347" stroke="#bbafff" stroke-opacity=".15" fill="none" stroke-dasharray="2 9"/>
+    <!-- Split the rings at their major axis so only the near side crosses the disc. -->
+    <use href="#near-rings" transform="rotate(-22) scale(1 -1)"/>
+    <circle r="199" fill="url(#shadow)" stroke="url(#rim)" stroke-width="4"/>
+    <circle r="203" fill="none" stroke="url(#rim)" stroke-opacity=".52"/>
+    <circle r="196" fill="none" stroke="url(#rim)" stroke-opacity=".42"/>
+    <use href="#near-rings" transform="rotate(-22)"/>
+    <g transform="translate(100 -173)">
+      <circle class="pulse" r="104" fill="url(#sunrise)"/>
+      <ellipse rx="141" ry="2" fill="url(#sunrise)"/>
+      <path d="M-84 0 -3-2 0-23 3-2 84 0 3 2 0 23-3 2Z" fill="#fffde9"/>
+    </g>
+    <g class="orbit">
+      <circle cx="-204" cy="-163" r="19" fill="url(#moon)"/>
+      <circle cx="204" cy="163" r="8" fill="url(#moon)"/>
+    </g>
+    <g class="orbit outer">
+      <circle cx="-246" cy="245" r="5" fill="#e1cdff"/>
+      <circle cx="-246" cy="245" r="24" fill="url(#star-light)"/>
+    </g>
+  </svg>
+
+  <h2>Cockpit Suite</h2>
+  <MotionButton {en} />
+</div>
+
+<style>
+  .cosmos {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    height: clamp(250px, 36vw, 438px);
+    background: radial-gradient(ellipse at 50% 52%, #35215e, transparent 70%);
+  }
+  .sky, .eclipse {
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    mask-image: linear-gradient(transparent, black 18% 82%, transparent);
+  }
+  .sky { color: #d7d4ff; }
+  .eclipse { width: min(120%, 780px); height: 150%; }
+  .cosmos h2 {
+    transform: translateY(-.65em);
+    font-size: clamp(1.35rem, 3.5vw, 2.75rem);
+    text-shadow: 0 1px 10px #090921;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .twinkle, .pulse { animation: shine 3s ease-in-out infinite alternate; }
+    .twinkle.late { animation-delay: -3s; }
+    .shoot { animation: streak 12s linear infinite; }
+    .shoot.late { animation-delay: -7s; }
+    .orbit { animation: revolve 68s linear infinite; }
+    .outer { animation-duration: 108s; animation-direction: reverse; }
+    .cosmos:not(.visible) svg *, .paused svg * { animation-play-state: paused; }
+  }
+  @keyframes shine { to { opacity: .36; } }
+  @keyframes streak {
+    from { transform: translate(0,0) rotate(150deg); }
+    2% { opacity: .9; }
+    9%, to { opacity: 0; transform: translate(-240px,139px) rotate(150deg); }
+  }
+  @keyframes revolve { to { transform: rotate(360deg); } }
+</style>

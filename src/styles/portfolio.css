@@ -5,39 +5,12 @@
   align-items: center;
   min-height: max(730px, 100svh);
   padding: 120px 0 176px;
-  background: #070914;
-}
-.studio-photo,
-.studio::after {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -2;
-  object-fit: cover;
-  object-position: 52% 50%;
-}
-.studio::after {
-  content: '';
-  z-index: -1;
-  background:
-    linear-gradient(
-      180deg,
-      #060713b8,
-      transparent 23%,
-      transparent 69%,
-      var(--bg)
-    ),
-    linear-gradient(
-      90deg,
-      #06081394 0%,
-      #060813ba 29%,
-      #060813c2 40%,
-      transparent 63%
-    );
+  overflow: clip;
+  background: linear-gradient(180deg, #08091b, #10102c 55%, var(--bg));
 }
 .intro {
   position: relative;
+  z-index: 1;
 }
 .available,
 .social,
@@ -189,7 +162,8 @@
   padding-block: clamp(65px, 8vw, 125px);
 }
 .work {
-  scroll-margin-top: -45px;
+  padding-top: 0;
+  scroll-margin-top: 105px;
 }
 .work h2,
 .bio-band h2,
@@ -300,6 +274,7 @@
 .hire {
   text-align: center;
 }
+.hire > img,
 .hire p {
   margin-inline: auto;
 }
@@ -326,17 +301,6 @@
   .intro p {
     max-width: 43vw;
   }
-  .studio::after {
-    background:
-      linear-gradient(
-        180deg,
-        #060713bb,
-        transparent 30%,
-        transparent 65%,
-        var(--bg)
-      ),
-      linear-gradient(90deg, #060813dd, #0608139c 43%, transparent 75%);
-  }
   .skills {
     gap: 4%;
   }
@@ -345,11 +309,15 @@
   .skills {
     display: block;
   }
-  .studio-photo {
-    object-position: 57% 50%;
+  .intro h1 {
+    font-size: 6.35vw;
+  }
+  .intro-actions .button {
+    padding-inline: 15px;
+    font-size: .92rem;
   }
   .intro p {
-    max-width: 47vw;
+    max-width: 45vw;
   }
   .bio {
     grid-template-columns: 1fr 1.55fr;
@@ -365,21 +333,6 @@
     justify-content: flex-start;
     min-height: max(810px, 100svh);
     padding: 105px 0 0;
-  }
-  .studio-photo {
-    top: auto;
-    height: 55%;
-    object-position: 85% 50%;
-  }
-  .studio::after {
-    background: linear-gradient(
-      to bottom,
-      #070914 45%,
-      #070914d9 49%,
-      transparent 63%,
-      transparent 81%,
-      var(--bg)
-    );
   }
   .intro {
     text-align: center;
@@ -420,7 +373,9 @@
     padding-left: 14px;
   }
   .dock {
-    bottom: 22px;
+    position: relative;
+    bottom: auto;
+    margin-bottom: 22px;
     padding: 12px 5px 10px;
     background: #1616268c;
     border-radius: 21px;

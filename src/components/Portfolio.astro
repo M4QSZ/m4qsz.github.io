@@ -1,5 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
+import Studio from './Studio.astro';
+import Eclipse from './Eclipse.astro';
 import Icon from './Icon.astro';
 import CopyEmailButton from './CopyEmailButton.astro';
 import {profile} from '../data/profile';
@@ -19,7 +21,6 @@ const description = en ? 'I build native apps, AI developer tools and systems th
 <Base lang={lang} title={profile.shortName+' | '+(en?'Software developer':'Desarrollador de software')} description={description}>
   <main id="contenido">
     <section id="inicio" class="studio">
-      <img class="studio-photo" alt="" src="/images/studio.webp" fetchpriority="high" width="1838" height="856"/>
       <div class="frame intro">
         <a class="available" href="#contacto"><span></span>{en?'Available for work':'Disponible para trabajar'}</a>
         <h1>Miguel Quevedo<span>.</span></h1>
@@ -36,6 +37,7 @@ const description = en ? 'I build native apps, AI developer tools and systems th
           <span><Icon name="pin" size={17}/>Aragua, Venezuela</span>
         </div>
       </div>
+      <Studio {en} />
       <nav class="dock" aria-label={en?'Featured projects':'Proyectos destacados'}>
         {apps.map(app=><a href={app.id==='cockpit'?'#proyectos':'#'+app.id} style={{'--glow':app.color}}>
           <img class={'app-icon '+app.id} src={'/images/'+app.icon+'.svg'} alt="" width="50" height="50"/>
@@ -45,7 +47,7 @@ const description = en ? 'I build native apps, AI developer tools and systems th
     </section>
 
     <section class="work wrap" id="proyectos">
-      <h2>Cockpit Suite</h2>
+      <Eclipse {en} />
       <nav class="work-map" aria-label={t('Áreas de trabajo','Work areas')}>
         {[
           ['investigacion',t('Investigación y papers','Research and papers')],['web',t('Desarrollo web','Web development')],
@@ -96,6 +98,7 @@ const description = en ? 'I build native apps, AI developer tools and systems th
       </div>
     </section>
     <section class="hire wrap" id="contacto">
+      <img src="/images/contact-plane.svg" alt="" loading="lazy" width="300" height="125" />
       <h2>{en?'Let’s work together':'Trabajemos juntos'}</h2>
       <p>{en?'Open to full-time and part-time roles, remote work and relocation.':'Disponible para jornada completa o parcial, trabajo remoto y reubicación.'}</p>
       <div class="intro-actions">
