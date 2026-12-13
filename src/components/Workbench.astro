@@ -1,7 +1,7 @@
 ---
-// Hybrid 2.5D workbench: Astra's cozy illustrated 2D framing & dramatic -24deg monitor angle
-// fused with exact pinhole 3D geometry (F=1040 = 65cqw, horizon y=460) for the stand, deskmat,
-// 65% mechanical keyboard, ergonomic wireless mouse, and layered botanical desk planter.
+// Hybrid 2.5D workbench: Astra's cozy illustrated warm-zone framing fused with unified pinhole 3D
+// geometry (F=1040 = 65cqw, horizon y=460, yaw=21deg) across the monitor screen, sculpted stand,
+// deskmat, 65% mechanical keyboard, ergonomic wireless mouse, hardcover books, and botanical planter.
 import {
   CAM_Y,
   PAD_H,
@@ -11,27 +11,18 @@ import {
   padToWorld,
   proj,
   r1,
-  frame,
   poly,
   linePath,
   roundedRectLocal,
   type P2,
 } from './workbench/projection';
+import { monitor } from './workbench/monitor';
+import { coffee } from './workbench/coffee';
 import { mouse } from './workbench/mouse';
 import { cables, cableShadowPaths, cableOcclusionShadows } from './workbench/cables';
 import { mugHandle, bookStack, warmPropGradients } from './workbench/warmProps';
 
-// --- 1. Monitor Stand Base (projected with shared horizon y=460 & 21deg yaw) ---
-const standFrame = frame(604, 1295, 21);
-const standPts = roundedRectLocal(236, 128, 12, 3);
-const standShadow = poly(standPts.map(([u, v]) => proj(...standFrame.toWorld(u * 1.12 + 8, 0, v * 1.14 + 6))));
-const standBaseBot = poly(standPts.map(([u, v]) => proj(...standFrame.toWorld(u, 0, v))));
-const standBaseTop = poly(standPts.map(([u, v]) => proj(...standFrame.toWorld(u * 0.96, 7.5, v * 0.96))));
-const standNeckShadow = poly(
-  roundedRectLocal(92, 42, 10, 2).map(([u, v]) => proj(...standFrame.toWorld(u - 6, 7.8, v - 14)))
-);
-
-// --- 2. Deskmat (matches monitor diagonal, clear of dock and pause button) ---
+// --- 1. Deskmat (matches monitor & stand 21deg diagonal, clear of dock and pause button) ---
 const [padCamU] = padFrame.camLocal();
 
 const padOuter = roundedRectLocal(PAD_W, PAD_D, 14, 4);
@@ -426,15 +417,89 @@ const command = 'cargo run';
         <stop offset="1" stop-color="#9b8fc7" />
       </linearGradient>
       <linearGradient id="wb-mug-inner" x1="0" y1="0" x2="1" y2="0">
-        <stop stop-color="#3a1c2d" />
-        <stop offset=".55" stop-color="#7d4140" />
-        <stop offset="1" stop-color="#d4845d" />
+        <stop stop-color="#291220" />
+        <stop offset=".35" stop-color="#5c2a36" />
+        <stop offset=".74" stop-color="#b8664b" />
+        <stop offset=".94" stop-color="#df9368" />
+        <stop offset="1" stop-color="#f2b082" />
       </linearGradient>
-      <radialGradient id="wb-coffee" cx=".38" cy=".42" r=".62">
-        <stop stop-color="#45212c" />
-        <stop offset=".55" stop-color="#241121" />
-        <stop offset="1" stop-color="#140915" />
+      <radialGradient id="wb-coffee-base" cx=".46" cy=".44" r=".64" fx=".38" fy=".40">
+        <stop stop-color="#4d2128" />
+        <stop offset=".38" stop-color="#2c111d" />
+        <stop offset=".76" stop-color="#190915" />
+        <stop offset="1" stop-color="#100610" />
       </radialGradient>
+      <radialGradient id="wb-coffee-warmth" cx=".36" cy=".44" r=".58">
+        <stop stop-color="#9e4532" stop-opacity=".42" />
+        <stop offset=".55" stop-color="#5c2126" stop-opacity=".18" />
+        <stop offset="1" stop-color="#290e19" stop-opacity="0" />
+      </radialGradient>
+      <linearGradient id="wb-coffee-crema" gradientUnits="userSpaceOnUse" x1="428" y1="638" x2="336" y2="649">
+        <stop stop-color="#f7b37e" stop-opacity=".92" />
+        <stop offset=".34" stop-color="#de8354" stop-opacity=".80" />
+        <stop offset=".72" stop-color="#a8513c" stop-opacity=".62" />
+        <stop offset="1" stop-color="#733230" stop-opacity=".42" />
+      </linearGradient>
+      <linearGradient id="wb-coffee-swirl" gradientUnits="userSpaceOnUse" x1="414" y1="642" x2="352" y2="646">
+        <stop stop-color="#f2b886" stop-opacity=".56" />
+        <stop offset=".5" stop-color="#cf764f" stop-opacity=".36" />
+        <stop offset="1" stop-color="#8f4036" stop-opacity=".12" />
+      </linearGradient>
+      <radialGradient id="wb-coffee-lamp-refl" cx=".42" cy=".42" r=".6">
+        <stop stop-color="#fff0cc" stop-opacity=".68" />
+        <stop offset=".45" stop-color="#ffbe7d" stop-opacity=".30" />
+        <stop offset="1" stop-color="#e87a4d" stop-opacity="0" />
+      </radialGradient>
+      <radialGradient id="wb-coffee-sky-refl" cx=".58" cy=".46" r=".58">
+        <stop stop-color="#b8b0ff" stop-opacity=".22" />
+        <stop offset=".6" stop-color="#7c74cc" stop-opacity=".08" />
+        <stop offset="1" stop-color="#48428c" stop-opacity="0" />
+      </radialGradient>
+      <linearGradient id="wb-steam-grad" gradientUnits="userSpaceOnUse" x1="380" y1="642" x2="380" y2="452">
+        <stop stop-color="#fff3d4" />
+        <stop offset=".46" stop-color="#ffe4c4" />
+        <stop offset=".82" stop-color="#e5d8f0" />
+        <stop offset="1" stop-color="#d7cef2" />
+      </linearGradient>
+      <linearGradient id="wb-steam-core-grad" gradientUnits="userSpaceOnUse" x1="376" y1="642" x2="376" y2="508">
+        <stop stop-color="#fff8e3" />
+        <stop offset=".55" stop-color="#ffe8c7" />
+        <stop offset="1" stop-color="#f5dfcf" />
+      </linearGradient>
+      <linearGradient id="wb-steam-fade-grad" gradientUnits="userSpaceOnUse" x1="380" y1="645" x2="380" y2="446">
+        <stop offset="0" stop-color="#000000" />
+        <stop offset=".07" stop-color="#6b6b6b" />
+        <stop offset=".22" stop-color="#ffffff" />
+        <stop offset=".58" stop-color="#ffffff" />
+        <stop offset=".80" stop-color="#787878" />
+        <stop offset="1" stop-color="#000000" />
+      </linearGradient>
+      <mask id="wb-steam-mask" maskUnits="userSpaceOnUse" x="290" y="436" width="200" height="216">
+        <rect x="290" y="436" width="200" height="216" fill="url(#wb-steam-fade-grad)" />
+      </mask>
+      <filter id="wb-steam-mist" filterUnits="userSpaceOnUse" x="290" y="432" width="200" height="224">
+        <feGaussianBlur stdDeviation="5.4" />
+      </filter>
+      <filter id="wb-steam-wisp" filterUnits="userSpaceOnUse" x="290" y="432" width="200" height="224">
+        <feGaussianBlur stdDeviation="2.0" />
+      </filter>
+      <filter id="wb-steam-core" filterUnits="userSpaceOnUse" x="290" y="432" width="200" height="224">
+        <feGaussianBlur stdDeviation="1.05" />
+      </filter>
+      <filter id="wb-coffee-soft" filterUnits="userSpaceOnUse" x="326" y="626" width="108" height="30">
+        <feGaussianBlur stdDeviation="1.15" />
+      </filter>
+      <filter id="wb-coffee-sheen" filterUnits="userSpaceOnUse" x="336" y="632" width="54" height="16">
+        <feGaussianBlur stdDeviation=".65" />
+      </filter>
+      <clipPath id="wb-mug-opening-clip">
+        <ellipse
+          cx={coffee.openingClip.cx}
+          cy={coffee.openingClip.cy}
+          rx={coffee.openingClip.rx}
+          ry={coffee.openingClip.ry}
+        />
+      </clipPath>
       <linearGradient id="wb-mug-ink" gradientUnits="userSpaceOnUse" x1="342" y1="686" x2="416" y2="686">
         <stop stop-color="#ffe2b5" stop-opacity=".95" />
         <stop offset=".38" stop-color="#e6a688" stop-opacity=".86" />
@@ -478,19 +543,102 @@ const command = 'cargo run';
         <stop offset=".64" stop-color="#8d3d45" />
         <stop offset="1" stop-color="#371c3d" />
       </linearGradient>
-      <linearGradient id="metal">
-        <stop stop-color="#887ccf" />
-        <stop offset=".16" stop-color="#373266" />
-        <stop offset=".72" stop-color="#131530" />
-        <stop offset=".98" stop-color="#514c8c" />
-      </linearGradient>
       <clipPath id="wb-cable-shadow-clip">
         <rect x="-800" y="661" width="3200" height="580" />
       </clipPath>
-      <linearGradient id="wb-stand-base" x1="0" y1="0" x2="1" y2="1">
-        <stop stop-color="#766cb8" />
-        <stop offset=".45" stop-color="#383369" />
-        <stop offset="1" stop-color="#1a1b3c" />
+      <clipPath id="wb-stand-top-clip">
+        <path d={monitor.baseTopDeck} />
+      </clipPath>
+      <clipPath id="wb-stand-neck-clip">
+        <path d={monitor.neckFrontFace} />
+      </clipPath>
+      <linearGradient
+        id="wb-stand-base"
+        gradientUnits="userSpaceOnUse"
+        x1={monitor.grad.baseTop.x1}
+        y1={monitor.grad.baseTop.y1}
+        x2={monitor.grad.baseTop.x2}
+        y2={monitor.grad.baseTop.y2}
+      >
+        <stop stop-color="#7d74c2" />
+        <stop offset=".32" stop-color="#4b4585" />
+        <stop offset=".72" stop-color="#26244f" />
+        <stop offset="1" stop-color="#191938" />
+      </linearGradient>
+      <linearGradient
+        id="wb-stand-wall"
+        gradientUnits="userSpaceOnUse"
+        x1={monitor.grad.baseWall.x1}
+        y1={monitor.grad.baseWall.y1}
+        x2={monitor.grad.baseWall.x2}
+        y2={monitor.grad.baseWall.y2}
+      >
+        <stop stop-color="#5d569c" />
+        <stop offset=".42" stop-color="#2c2a59" />
+        <stop offset=".8" stop-color="#161736" />
+        <stop offset="1" stop-color="#101129" />
+      </linearGradient>
+      <radialGradient
+        id="wb-stand-glow"
+        gradientUnits="userSpaceOnUse"
+        cx={monitor.grad.baseGlow.cx}
+        cy={monitor.grad.baseGlow.cy}
+        r={monitor.grad.baseGlow.rx}
+      >
+        <stop stop-color="#9e95ff" stop-opacity=".34" />
+        <stop offset=".55" stop-color="#6b63d9" stop-opacity=".13" />
+        <stop offset="1" stop-color="#3c3787" stop-opacity="0" />
+      </radialGradient>
+      <linearGradient
+        id="wb-stand-rim-grad"
+        gradientUnits="userSpaceOnUse"
+        x1={monitor.grad.baseWall.x1}
+        y1={monitor.grad.baseWall.y1}
+        x2={monitor.grad.baseWall.x2}
+        y2={monitor.grad.baseWall.y2}
+      >
+        <stop stop-color="#d2ccff" stop-opacity=".86" />
+        <stop offset=".48" stop-color="#9c94e6" stop-opacity=".56" />
+        <stop offset=".85" stop-color="#6861ab" stop-opacity=".24" />
+        <stop offset="1" stop-color="#45407d" stop-opacity="0" />
+      </linearGradient>
+      <linearGradient
+        id="wb-stand-neck-front"
+        gradientUnits="userSpaceOnUse"
+        x1={monitor.grad.neckFront.x1}
+        y1={monitor.grad.neckFront.y1}
+        x2={monitor.grad.neckFront.x2}
+        y2={monitor.grad.neckFront.y2}
+      >
+        <stop stop-color="#968cd9" />
+        <stop offset=".18" stop-color="#585194" />
+        <stop offset=".58" stop-color="#292754" />
+        <stop offset=".88" stop-color="#181838" />
+        <stop offset="1" stop-color="#363266" />
+      </linearGradient>
+      <linearGradient
+        id="wb-stand-neck-side"
+        gradientUnits="userSpaceOnUse"
+        x1={monitor.grad.neckSide.x1}
+        y1={monitor.grad.neckSide.y1}
+        x2={monitor.grad.neckSide.x2}
+        y2={monitor.grad.neckSide.y2}
+      >
+        <stop stop-color="#7c73bf" />
+        <stop offset=".48" stop-color="#4e4885" />
+        <stop offset="1" stop-color="#2c2854" />
+      </linearGradient>
+      <linearGradient
+        id="wb-stand-neck-sheen"
+        gradientUnits="userSpaceOnUse"
+        x1={monitor.grad.neckSheen.x1}
+        y1={monitor.grad.neckSheen.y1}
+        x2={monitor.grad.neckSheen.x2}
+        y2={monitor.grad.neckSheen.y2}
+      >
+        <stop stop-color="#d9d4ff" stop-opacity=".22" />
+        <stop offset=".55" stop-color="#a89ef5" stop-opacity=".08" />
+        <stop offset="1" stop-color="#8b82de" stop-opacity="0" />
       </linearGradient>
       <linearGradient id="wb-mat" x1="0" y1="0" x2="1" y2="1">
         <stop stop-color="#26244d" />
@@ -818,16 +966,74 @@ const command = 'cargo run';
       <!-- Seamless fired-clay weld flares fusing handle stems directly across the mug's left glazed wall -->
       <path d={mugHandle.upperJoinLight} fill="url(#wb-handle-weld-top)" />
       <path d={mugHandle.lowerJoinLight} fill="url(#wb-handle-weld-bot)" />
-      <!-- Thick glazed ceramic rim, recessed interior wall & rich espresso crema -->
-      <ellipse cx="380" cy="639" rx="54" ry="11.5" fill="url(#wb-mug-inner)" stroke="url(#wb-mug-lip)" stroke-width="3.8" />
-      <ellipse cx="380" cy="642.5" rx="48" ry="8.2" fill="url(#wb-coffee)" />
-      <path d="M340 643.5Q375 651.5 415 645" fill="none" stroke="#c9714d" stroke-width="2.2" stroke-linecap="round" opacity=".78" />
-      <path d="M348 640.5Q363 637 378 638" fill="none" stroke="#ffcf96" stroke-width="1.4" stroke-linecap="round" opacity=".42" />
-      <path d="M330 636Q356 629 388 629.5" fill="none" stroke="#fff0cc" stroke-width="1.4" stroke-linecap="round" opacity=".55" />
-      <g fill="none" stroke="#fff2c8" stroke-linecap="round">
-        {[0, 1, 2].map((i) => (
-          <path class="steam" style={`animation-delay:-${i * 1.9}s`} stroke-width={i === 1 ? 5 : 3} d={`M${364 + i * 17} 640c22-40-38-54-4-90s-24-63-8-97`} />
+      <!-- Thick glazed ceramic rim, recessed interior wall, rich velvety espresso crema & overhead lamp reflection -->
+      <ellipse cx="380" cy="639" rx="54" ry="11.5" fill="url(#wb-mug-inner)" />
+      <g clip-path="url(#wb-mug-opening-clip)">
+        <!-- Recessed inner stoneware wall waterline AO -->
+        <path d={coffee.waterlineAo} fill="#180a16" opacity=".46" />
+        <!-- Deep roasted espresso volume + warm subsurface glow -->
+        <ellipse
+          cx={coffee.liquidEllipse.cx}
+          cy={coffee.liquidEllipse.cy}
+          rx={coffee.liquidEllipse.rx}
+          ry={coffee.liquidEllipse.ry}
+          fill="url(#wb-coffee-base)"
+        />
+        <path d={coffee.subsurfacePool} fill="url(#wb-coffee-warmth)" />
+        <!-- Velvety golden-caramel crema meniscus ring, marbled swirls & delicate rim micro-foam -->
+        <path d={coffee.cremaOuterRing} fill="url(#wb-coffee-crema)" />
+        <g filter="url(#wb-coffee-soft)">
+          <path d={coffee.cremaSwirlPrimary} fill="url(#wb-coffee-swirl)" />
+          <path d={coffee.cremaSwirlSecondary} fill="url(#wb-coffee-swirl)" opacity=".82" />
+          <!-- Overhead brass lamp reflection halo & cool twilight sky shimmer on the glossy liquid mirror -->
+          <path class="coffee-shimmer" d={coffee.lampReflectionHalo} fill="url(#wb-coffee-lamp-refl)" />
+          <path d={coffee.skyReflection} fill="url(#wb-coffee-sky-refl)" />
+        </g>
+        <!-- Soft silky lamp catchlight crescent & subtle thermal convection ripples -->
+        <path class="coffee-shimmer" filter="url(#wb-coffee-sheen)" d={coffee.lampReflectionCore} fill="#fff1cf" opacity=".46" />
+        <path d={coffee.rippleOuter} fill="none" stroke="#eda16b" stroke-width=".75" opacity=".32" stroke-linecap="round" />
+        <path d={coffee.rippleInner} fill="none" stroke="#ffe0b8" stroke-width=".7" opacity=".26" stroke-linecap="round" />
+        <!-- Luminous capillary meniscus clinging to the warm glazed ceramic wall -->
+        <path d={coffee.meniscusBackLit} fill="none" stroke="#f0a875" stroke-width="1.15" opacity=".76" stroke-linecap="round" />
+        <path d={coffee.meniscusFrontSoft} fill="none" stroke="#a64f3b" stroke-width="1.1" opacity=".48" stroke-linecap="round" />
+        {coffee.microBubbles.map((b) => (
+          <ellipse cx={b.cx} cy={b.cy} rx={b.rx} ry={b.ry} fill={b.fill} opacity={b.opacity} />
         ))}
+      </g>
+      <!-- Thick glazed stoneware rim + lamp specular lip catchlights -->
+      <ellipse cx="380" cy="639" rx="54" ry="11.5" fill="none" stroke="url(#wb-mug-lip)" stroke-width="3.6" />
+      <path d={coffee.rimFrontInnerEdge} fill="none" stroke="#291224" stroke-width=".9" opacity=".42" stroke-linecap="round" />
+      <path d={coffee.rimCatchlightLeft} fill="none" stroke="#fff3d6" stroke-width="1.45" opacity=".68" stroke-linecap="round" />
+      <path d={coffee.rimCatchlightBackRight} fill="none" stroke="#d4c4ff" stroke-width="1.0" opacity=".34" stroke-linecap="round" />
+      <!-- Volumetric backlit coffee steam (soft Gaussian wisps + fixed vertical fade mask, compositor-only motion) -->
+      <g class="coffee-steam" mask="url(#wb-steam-mask)">
+        <g filter="url(#wb-steam-mist)" fill="url(#wb-steam-grad)">
+          {coffee.mistPlumes.map((p) => (
+            <path
+              class={p.className}
+              d={p.path}
+              style={`--steam-dur:${p.duration};--steam-delay:${p.delay};--steam-static:${p.staticOpacity}`}
+            />
+          ))}
+        </g>
+        <g filter="url(#wb-steam-wisp)" fill="url(#wb-steam-grad)">
+          {coffee.wispPlumes.map((p) => (
+            <path
+              class={p.className}
+              d={p.path}
+              style={`--steam-dur:${p.duration};--steam-delay:${p.delay};--steam-static:${p.staticOpacity}`}
+            />
+          ))}
+        </g>
+        <g filter="url(#wb-steam-core)" fill="url(#wb-steam-core-grad)">
+          {coffee.corePlumes.map((p) => (
+            <path
+              class={p.className}
+              d={p.path}
+              style={`--steam-dur:${p.duration};--steam-delay:${p.delay};--steam-static:${p.staticOpacity}`}
+            />
+          ))}
+        </g>
       </g>
     </g>
 
@@ -858,12 +1064,38 @@ const command = 'cargo run';
           ))}
         </g>
       </g>
-      <path d={standShadow} fill="#0a081b" opacity=".58" />
-      <path d={standBaseBot} fill="#10112d" />
-      <path d={standBaseTop} fill="url(#wb-stand-base)" stroke="#a39bf0" stroke-width="1.4" stroke-linejoin="round" />
-      <path d={standNeckShadow} fill="#0a091c" opacity=".66" />
-      <path d="M1253 608H1316L1311 699 1237 694Z" fill="url(#metal)" stroke="#635ca3" stroke-width="1.05" />
-      <path d="M1255 612L1242 691" stroke="#c2baff" stroke-width="1.8" opacity=".56" stroke-linecap="round" />
+      <!-- Unified pinhole-3D studio monitor stand (base plate, machined L-foot, angled 3D aluminum column & VESA hub) -->
+      <g class="monitor-stand">
+        <path d={monitor.baseAmbientShadow} fill="#080717" opacity=".50" />
+        <path d={monitor.baseContactShadow} fill="#040410" opacity=".82" />
+        <path d={monitor.baseFootBevel} fill="#0c0d22" />
+        <path d={monitor.baseFrontWall} fill="url(#wb-stand-wall)" />
+        <path d={monitor.baseTopDeck} fill="url(#wb-stand-base)" />
+        <g clip-path="url(#wb-stand-top-clip)">
+          <path d={monitor.baseScreenGlow} fill="url(#wb-stand-glow)" />
+          <path d={monitor.neckBaseAmbientShadow} fill="#0b091e" opacity=".46" />
+          <path d={monitor.neckBaseContactShadow} fill="#060514" opacity=".82" />
+        </g>
+        <path d={monitor.baseBackEdgeShade} fill="none" stroke="#181736" stroke-width=".9" opacity=".68" stroke-linejoin="round" />
+        <path d={monitor.baseFrontRimHighlight} fill="none" stroke="url(#wb-stand-rim-grad)" stroke-width="1.3" stroke-linecap="round" />
+        <!-- Machined L-foot transition collar & 3D brushed-aluminum column -->
+        <path d={monitor.neckFootCollar} fill="url(#wb-stand-neck-front)" />
+        <path d={monitor.neckFootFilletHighlight} fill="none" stroke="#b9b2f5" stroke-width="1.05" opacity=".36" stroke-linecap="round" />
+        <path d={monitor.neckLeftSide} fill="url(#wb-stand-neck-side)" />
+        <path d={monitor.neckRightBevel} fill="#141430" />
+        <path d={monitor.neckFrontFace} fill="url(#wb-stand-neck-front)" />
+        <g clip-path="url(#wb-stand-neck-clip)">
+          <path d={monitor.neckFrontSheen} fill="url(#wb-stand-neck-sheen)" />
+          <path d={monitor.neckChinShadowSoft} fill="#070618" opacity=".42" />
+          <path d={monitor.neckChinShadowTight} fill="#050412" opacity=".76" />
+        </g>
+        <path d={monitor.neckLeftChamfer} fill="none" stroke="#c8c2ff" stroke-width="1.4" opacity=".62" stroke-linecap="round" />
+        <path d={monitor.neckRightEdgeLine} fill="none" stroke="#4f498c" stroke-width=".85" opacity=".56" stroke-linecap="round" />
+        <!-- Rear VESA articulation hub behind bottom monitor bezel -->
+        <path d={monitor.vesaHubLipShadow} fill="#060514" opacity=".72" />
+        <path d={monitor.vesaHubLeftEdge} fill="#25224d" />
+        <path d={monitor.vesaHubBody} fill="#12132e" />
+      </g>
 
       <!-- Deskmat, 3D 65% mechanical keyboard & molded ergonomic wireless mouse -->
       <g class="peripherals">
@@ -991,8 +1223,12 @@ const command = 'cargo run';
     </g>
   </svg>
 
-  <!-- Dramatic -24deg perspective monitor (exact original perspective & placement, high-definition backlit Rust IDE) -->
-  <svg class="monitor" viewBox="0 0 420 266" text-rendering="geometricPrecision">
+  <!-- Shared-camera 3D perspective monitor rig (exact F=1040, VX=800, VY=460, -21deg yaw matching stand, deskmat & keyboard) -->
+  <div
+    class="monitor-rig"
+    style={`--mon-persp:${monitor.css.perspectiveCqw};--mon-origin:${monitor.css.perspectiveOrigin};--mon-w:${monitor.css.widthPct};--mon-l:${monitor.css.leftPct};--mon-t:${monitor.css.topPct};--mon-z:${monitor.css.translateZCqw};--mon-yaw:${monitor.css.rotateYDeg}`}
+  >
+    <svg class="monitor" viewBox="0 0 420 266" text-rendering="geometricPrecision">
     <defs>
       <linearGradient id="mon-bezel" x1="0" y1="0" x2=".95" y2="1">
         <stop stop-color="#1b1c38" />
@@ -1148,6 +1384,7 @@ const command = 'cargo run';
     <circle cx="210" cy="255" r="5" fill="#b0a6ff" opacity=".2" />
     <circle cx="210" cy="255" r="2.2" fill="#e2dcff" />
   </svg>
+  </div>
 </div>
 
 <style>
@@ -1171,31 +1408,52 @@ const command = 'cargo run';
   .cool {
     transform: translateX(calc(var(--cool-shift) * 16px));
   }
+  .monitor-rig {
+    position: absolute;
+    inset: 0;
+    perspective: var(--mon-persp);
+    perspective-origin: var(--mon-origin);
+    translate: calc(var(--cool-shift) * 1cqw) 0;
+    pointer-events: none;
+  }
   .monitor {
     position: absolute;
-    /* 2x layout supersampling downscaled via scale(0.5) inside the exact -24deg / 65cqw perspective
-       keeps identical screen placement while forcing 2x sharp texture rasterization in Chromium 3D. */
-    width: 52.5%;
-    left: 54.375%;
-    top: -37.0385%;
-    translate: calc(var(--cool-shift) * 1cqw) 0;
-    transform-origin: 50% 37.6%;
-    transform: perspective(65cqw) rotateY(-24deg) scale(0.5);
+    /* 2x layout supersampling downscaled via scale(0.5) inside the shared pinhole camera
+       (F=1040=65cqw, VX=800, VY=460, yaw=21deg) locks screen, neck, and stand to 0.0px error
+       while forcing 2x sharp texture rasterization in Chromium 3D. */
+    width: var(--mon-w);
+    left: var(--mon-l);
+    top: var(--mon-t);
+    transform-origin: 50% 50%;
+    transform: translateZ(var(--mon-z)) rotateY(var(--mon-yaw)) scale(0.5);
     will-change: transform;
-    box-shadow: 10px 0 0 #14152e, 14px 0 0 #635ba0, 0 20px 80px #4134bfaa, 0 0 52px #7d70ff3d;
-    border-radius: 3%;
+    box-shadow: 0 22px 72px #4134bf94, 0 0 48px #7d70ff38;
+    border-radius: 2.6%;
   }
-  .steam {
-    opacity: .22;
+  .steam-plume {
+    opacity: var(--steam-static, .28);
+    transform-box: fill-box;
+    transform-origin: 50% 88%;
   }
   .foliage {
     transform-box: fill-box;
     transform-origin: 50% 100%;
   }
   @media (prefers-reduced-motion: no-preference) {
-    .steam {
-      stroke-dasharray: 85 210;
-      animation: vapor 5.7s ease-out infinite;
+    .steam-plume {
+      animation: steam-rise var(--steam-dur, 6.5s) ease-in-out infinite var(--steam-delay, 0s);
+    }
+    .steam-mist-a,
+    .steam-mist-b {
+      animation-name: steam-mist-rise;
+    }
+    .steam-wisp-b,
+    .steam-wisp-d,
+    .steam-core-b {
+      animation-name: steam-rise-alt;
+    }
+    .coffee-shimmer {
+      animation: coffee-glint 5.6s ease-in-out infinite alternate;
     }
     .command {
       animation: command 9s steps(9) infinite -2.2s;
@@ -1219,10 +1477,63 @@ const command = 'cargo run';
       animation: leaf-sway-front 8.5s ease-in-out infinite alternate -1s;
     }
   }
-  @keyframes vapor {
-    0% { stroke-dashoffset: 85; opacity: 0; }
-    25% { opacity: .46; }
-    100% { stroke-dashoffset: -160; opacity: 0; transform: translateX(18px); }
+  @keyframes steam-rise {
+    0% {
+      opacity: 0;
+      transform: translate3d(-4px, 34px, 0) scale(.84, .88) rotate(-2deg);
+    }
+    20% {
+      opacity: .42;
+      transform: translate3d(2px, 12px, 0) scale(.96, .98) rotate(1deg);
+    }
+    55% {
+      opacity: .34;
+      transform: translate3d(9px, -22px, 0) scale(1.12, 1.08) rotate(-1.5deg);
+    }
+    100% {
+      opacity: 0;
+      transform: translate3d(17px, -62px, 0) scale(1.30, 1.18) rotate(2.5deg);
+    }
+  }
+  @keyframes steam-rise-alt {
+    0% {
+      opacity: 0;
+      transform: translate3d(3px, 32px, 0) scale(.86, .9) rotate(2deg);
+    }
+    24% {
+      opacity: .38;
+      transform: translate3d(-3px, 9px, 0) scale(.98, 1.0) rotate(-1.5deg);
+    }
+    60% {
+      opacity: .30;
+      transform: translate3d(7px, -26px, 0) scale(1.14, 1.08) rotate(2deg);
+    }
+    100% {
+      opacity: 0;
+      transform: translate3d(14px, -66px, 0) scale(1.32, 1.20) rotate(-2deg);
+    }
+  }
+  @keyframes steam-mist-rise {
+    0% {
+      opacity: 0;
+      transform: translate3d(-2px, 26px, 0) scale(.88, .92);
+    }
+    28% {
+      opacity: .22;
+      transform: translate3d(4px, 4px, 0) scale(1.02, 1.02);
+    }
+    65% {
+      opacity: .16;
+      transform: translate3d(11px, -24px, 0) scale(1.18, 1.10);
+    }
+    100% {
+      opacity: 0;
+      transform: translate3d(18px, -54px, 0) scale(1.36, 1.18);
+    }
+  }
+  @keyframes coffee-glint {
+    from { opacity: .36; }
+    to { opacity: .54; }
   }
   @keyframes command {
     0% { clip-path: inset(0 88px 0 0); }

@@ -3,6 +3,7 @@
 // back wooden desk corridor behind the stand base, and tucks completely behind the foreground-right
 // ceramic plant pot (x = 1568). Leaves the open wooden desk (x < 1200) 100% clean with zero grommet.
 import { r1, smoothClosed, smoothOpen, type P2 } from './projection';
+import { monitor } from './monitor';
 
 export type CableId = 'power' | 'displayport';
 
@@ -436,12 +437,18 @@ export function buildStudioCables(): StudioCablesGeometry {
   // 1) Overhanging monitor chin shadow (y ~ 622..628)
   // 2) Aluminum monitor stand neck tuck (left) & directional cast shadow (right)
   // 3) Ceramic plant pot rear crevice shadow (left wall at x ~ 1506)
-  const dpChinArc = findArcWhere(dpBuilt.dense, (p) => p.y >= 622.6);
-  const dpNeckInArc = findArcWhere(dpBuilt.dense, (p) => p.y > 650 && p.x >= 1241.5);
-  const dpNeckOutArc = findArcWhere(dpBuilt.dense, (p) => p.y > 650 && p.x >= 1312.0);
+  const dpChinArc = findArcWhere(dpBuilt.dense, (p) => p.y >= monitor.anchors.chinYAtDpCable);
+  const dpNeckInArc = findArcWhere(
+    dpBuilt.dense,
+    (p) => p.y > 650 && p.x >= monitor.anchors.neckLeftAtCableY
+  );
+  const dpNeckOutArc = findArcWhere(
+    dpBuilt.dense,
+    (p) => p.y > 650 && p.x >= monitor.anchors.neckRightAtCableY
+  );
   const dpPotArc = findArcWhere(dpBuilt.dense, (p) => p.x >= 1507.0);
 
-  const pwrChinArc = findArcWhere(powerBuilt.dense, (p) => p.y >= 628.0);
+  const pwrChinArc = findArcWhere(powerBuilt.dense, (p) => p.y >= monitor.anchors.chinYAtPowerCable);
   const pwrPotArc = findArcWhere(powerBuilt.dense, (p) => p.x >= 1506.0);
 
   const occlusionShadows: CableOcclusionShadow[] = [
