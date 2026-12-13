@@ -97,12 +97,16 @@ const light = ['#ffbd85','#fedbb1','#c396fc','#94b7ff'];
   <MotionButton {en} />
 </div>
 <script>
+  import { steamWake } from './workbench/steamWake';
+
   const scene = document.querySelector<HTMLElement>('.workspace')!;
   const glass = scene.querySelector('canvas')!;
   const ctx = glass.getContext('2d')!;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let frame = 0, last = 0, time = 0;
-  let aimX = 0, aimY = 0, dx = 0, dy = 0;
+  const steam = steamWake(scene);
+  let gust = 0, wind = 0, drift = 0;
+  let previous: PointerEvent | undefined;
   const drops = Array.from({length:360}, () => ({
     x: Math.random(), y: Math.random(), speed: .5 + Math.random() * .9,
     length: 5 + Math.random() * 18
@@ -112,15 +116,12 @@ const light = ['#ffbd85','#fedbb1','#c396fc','#94b7ff'];
     const dt = Math.min((now-last)/1000, .05);
     last = now;
     time += dt;
-    // Only move the scenery beyond the glass. All desk objects share one camera.
-    if (Math.abs(dx-aimX)+Math.abs(dy-aimY) > .02) {
-      const amount = 1-Math.exp(-5*dt);
-      dx += (aimX-dx)*amount;
-      dy += (aimY-dy)*amount;
-      scene.style.setProperty('--pan', dx.toFixed(2)+'px');
-      scene.style.setProperty('--tilt', dy.toFixed(2)+'px');
-    }
+    steam.advance(dt);
+    // Integrate the breeze so drops keep their positions when the wind dies down.
+    gust *= Math.exp(-3*dt);
+    wind += (gust-wind)*(1-Math.exp(-12*dt));
     const {width:w,height:h} = glass;
+    drift += wind * (h+55) * .73 * dt;
     ctx.clearRect(0,0,w,h);
     const count = Math.min(drops.length, Math.round(w*.2));
     ctx.strokeStyle = '#e2dbff';
@@ -129,7 +130,8 @@ const light = ['#ffbd85','#fedbb1','#c396fc','#94b7ff'];
       const bead = i%3===0;
       const t = d.y + time * d.speed * (bead ? .035 : .73);
       const y = (t%1)*(h+55)-28;
-      const x = (d.x*w + Math.floor(t)*157 - y*(bead ? .025 : .19) + w)%w;
+      const offset = bead ? -.025*y : drift*d.speed - .19*y;
+      const x = ((d.x*w + Math.floor(t)*157 + offset)%w + w)%w;
       ctx.globalAlpha = bead ? .33 : .16;
       ctx.lineWidth = bead ? 1.5 : .85;
       ctx.beginPath();
@@ -140,7 +142,7 @@ const light = ['#ffbd85','#fedbb1','#c396fc','#94b7ff'];
         ctx.lineTo(x+.15,y-1-d.length*.16);
       } else {
         ctx.moveTo(x,y);
-        ctx.lineTo(x+d.length*.19,y-d.length);
+        ctx.lineTo(x+d.length*(.19-wind),y-d.length);
       }
       ctx.stroke();
     }
@@ -149,11 +151,11 @@ const light = ['#ffbd85','#fedbb1','#c396fc','#94b7ff'];
 
   function sync() {
     cancelAnimationFrame(frame);
+    previous = undefined;
     if (reduced.matches) {
       ctx.clearRect(0,0,glass.width,glass.height);
-      scene.style.removeProperty('--pan');
-      scene.style.removeProperty('--tilt');
-      aimX=aimY=dx=dy=0;
+      gust=wind=drift=0;
+      steam.clear();
     } else if (!document.hidden && scene.matches('.visible:not(.paused)')) {
       last = performance.now();
       frame = requestAnimationFrame(paint);
@@ -164,12 +166,13 @@ const light = ['#ffbd85','#fedbb1','#c396fc','#94b7ff'];
     glass.height = glass.clientHeight;
   }).observe(glass);
   scene.parentElement!.addEventListener('pointermove', e => {
-    if(e.pointerType !== 'mouse' || reduced.matches || scene.classList.contains('paused')) return;
-    const rect = scene.getBoundingClientRect();
-    aimX = (e.clientX/rect.width-.5)*30;
-    aimY = ((e.clientY-rect.top)/rect.height-.5)*12;
+    if(e.pointerType !== 'mouse' || reduced.matches || !scene.matches('.visible:not(.paused)')) return;
+    const start = previous && e.timeStamp-previous.timeStamp < 160 ? previous : e;
+    gust = Math.max(-.65, Math.min(.65, gust + (e.clientX-start.clientX)/480));
+    steam.cross(start, e);
+    previous = e;
   });
-  scene.parentElement!.addEventListener('pointerleave', () => { aimX=aimY=0; });
+  scene.parentElement!.addEventListener('pointerleave', () => { previous = undefined; });
   new MutationObserver(sync).observe(scene,{attributes:true,attributeFilter:['class']});
   reduced.addEventListener('change',sync);
   document.addEventListener('visibilitychange',sync);
@@ -249,8 +252,6 @@ const light = ['#ffbd85','#fedbb1','#c396fc','#94b7ff'];
     .train {animation:commute 26s linear infinite -8s}
     .twinkle {animation:windows 4s ease-in-out infinite alternate}
     .far .twinkle {animation-delay:-3s}
-    .hills {transform:translate(var(--pan,0px),var(--tilt,0px))}
-    .far {transform:translate(calc(var(--pan,0px)*.5),calc(var(--tilt,0px)*.5))}
     .workspace:is(.paused,:not(.visible)) :global(*) {animation-play-state:paused !important}
   }
   @keyframes evening { from {opacity:.08} to {opacity:.94} }

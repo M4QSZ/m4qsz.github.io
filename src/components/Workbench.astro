@@ -474,8 +474,13 @@ const command = 'cargo run';
         <stop offset=".80" stop-color="#787878" />
         <stop offset="1" stop-color="#000000" />
       </linearGradient>
+      <radialGradient id="wb-steam-gap">
+        <stop offset=".32" stop-color="black" />
+        <stop offset="1" stop-color="black" stop-opacity="0" />
+      </radialGradient>
       <mask id="wb-steam-mask" maskUnits="userSpaceOnUse" x="290" y="436" width="200" height="216">
         <rect x="290" y="436" width="200" height="216" fill="url(#wb-steam-fade-grad)" />
+        <g class="steam-wake" fill="url(#wb-steam-gap)"></g>
       </mask>
       <filter id="wb-steam-mist" filterUnits="userSpaceOnUse" x="290" y="432" width="200" height="224">
         <feGaussianBlur stdDeviation="5.4" />
@@ -1005,7 +1010,7 @@ const command = 'cargo run';
       <path d={coffee.rimFrontInnerEdge} fill="none" stroke="#291224" stroke-width=".9" opacity=".42" stroke-linecap="round" />
       <path d={coffee.rimCatchlightLeft} fill="none" stroke="#fff3d6" stroke-width="1.45" opacity=".68" stroke-linecap="round" />
       <path d={coffee.rimCatchlightBackRight} fill="none" stroke="#d4c4ff" stroke-width="1.0" opacity=".34" stroke-linecap="round" />
-      <!-- Volumetric backlit coffee steam (soft Gaussian wisps + fixed vertical fade mask, compositor-only motion) -->
+      <!-- The same soft mask fades the plume at the top and parts it along the pointer trail. -->
       <g class="coffee-steam" mask="url(#wb-steam-mask)">
         <g filter="url(#wb-steam-mist)" fill="url(#wb-steam-grad)">
           {coffee.mistPlumes.map((p) => (
