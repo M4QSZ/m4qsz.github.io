@@ -97,6 +97,7 @@ const light = ['#ffbd85','#fedbb1','#c396fc','#94b7ff'];
   <MotionButton {en} />
 </div>
 <script>
+  import { plushFox } from './workbench/fox';
   import { steamWake } from './workbench/steamWake';
 
   const scene = document.querySelector<HTMLElement>('.workspace')!;
@@ -105,6 +106,7 @@ const light = ['#ffbd85','#fedbb1','#c396fc','#94b7ff'];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let frame = 0, last = 0, time = 0;
   const steam = steamWake(scene);
+  const fox = plushFox(scene);
   let gust = 0, wind = 0, drift = 0;
   let previous: PointerEvent | undefined;
   const drops = Array.from({length:360}, () => ({
@@ -117,6 +119,7 @@ const light = ['#ffbd85','#fedbb1','#c396fc','#94b7ff'];
     last = now;
     time += dt;
     steam.advance(dt);
+    fox.advance(dt);
     // Integrate the breeze so drops keep their positions when the wind dies down.
     gust *= Math.exp(-3*dt);
     wind += (gust-wind)*(1-Math.exp(-12*dt));
@@ -156,6 +159,7 @@ const light = ['#ffbd85','#fedbb1','#c396fc','#94b7ff'];
       ctx.clearRect(0,0,glass.width,glass.height);
       gust=wind=drift=0;
       steam.clear();
+      fox.reset();
     } else if (!document.hidden && scene.matches('.visible:not(.paused)')) {
       last = performance.now();
       frame = requestAnimationFrame(paint);
@@ -170,7 +174,11 @@ const light = ['#ffbd85','#fedbb1','#c396fc','#94b7ff'];
     const start = previous && e.timeStamp-previous.timeStamp < 160 ? previous : e;
     gust = Math.max(-.65, Math.min(.65, gust + (e.clientX-start.clientX)/480));
     steam.cross(start, e);
+    fox.notice(e);
     previous = e;
+  });
+  scene.parentElement!.addEventListener('pointerdown', e => {
+    if (!reduced.matches && scene.matches('.visible:not(.paused)')) fox.notice(e);
   });
   scene.parentElement!.addEventListener('pointerleave', () => { previous = undefined; });
   new MutationObserver(sync).observe(scene,{attributes:true,attributeFilter:['class']});
@@ -258,8 +266,12 @@ const light = ['#ffbd85','#fedbb1','#c396fc','#94b7ff'];
   @keyframes breeze { to {transform:translateX(-100px)} }
   @keyframes commute { from {transform:translateX(-570px)} to {transform:translateX(1700px)} }
   @keyframes windows { to {opacity:.17} }
+  @media (min-width:741px) and (max-width:960px) {
+    .workspace { --sill: calc(100% - 139px - 12vw); }
+  }
   @media (max-width:740px) {
-    .workspace { --sill: calc(100% - 120px - 19vw); }
+    /* Let the pause control sit above the intro's transparent margin. */
+    .workspace { --sill: calc(100% - 120px - 19vw); z-index: auto; }
     .moon {top:auto; bottom:29%; left:69%; width:10vw}
     .lines {display:none}
     .view {width:155%;left:-28%}
@@ -267,7 +279,8 @@ const light = ['#ffbd85','#fedbb1','#c396fc','#94b7ff'];
     .window::before { left:5% }
     .window::after { right:5% }
     .workspace :global(.motion) {
-      top: 74px;
+      z-index: 3;
+      top: 82px;
       right: 12px;
       bottom: auto;
     }

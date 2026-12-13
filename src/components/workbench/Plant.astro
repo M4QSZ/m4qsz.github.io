@@ -1,0 +1,110 @@
+---
+/** Control points follow each leaf's bend from the crown to its tip.
+ * The two sides share a curved midrib and catch different amounts of light. */
+const rows = [
+  [
+    [-14,0,-48,-50,-84,-142,17],
+    [-5,1,-31,-111,-20,-179,26], [-1,1,-8,-96,-8,-130,28],
+    [5,2,22,-103,58,-149,14],
+    [10,0,14,-61,52,-90,12],
+  ],
+  [
+    [-8,1,-44,-88,-96,-91,17],
+    [-9,0,-7,-59,-54,-119,20],
+    [1,2,29,-88,7,-161,30],
+    [5,0,15,-68,59,-106,17],
+  ],
+  [
+    [-3,2,-33,-68,-82,-54,18],
+    [0,1,-11,-35,-22,-99,26],
+    [6,0,18,-49,58,-55,15],
+    [-1,2,22,-33,29,-76,14],
+  ],
+];
+function blade([x,y,cx,cy,tx,ty,w]: number[]) {
+  const len=Math.hypot(tx-x,ty-y);
+  const nx=(y-ty)/len*w, ny=(tx-x)/len*w;
+  const limb=(side:number) => {
+    const u=cx+side*nx, v=cy+side*ny;
+    return 'C'+[(x+u*2)/3,(y+v*2)/3,(tx+u*2)/3,(ty+v*2)/3,tx,ty].map(Math.round).join(' ');
+  };
+  const base='M'+x+' '+y;
+  const mid='Q'+[cx,cy,tx,ty].join(' ');
+  return {edge:base+limb(-1), full:base+limb(-1)+'Q'+[cx+nx,cy+ny,x,y].join(' ')+'Z',
+    fold:base+limb(1)+'Q'+[cx,cy,x,y].join(' ')+'Z',rib:base+mid};
+}
+---
+<g transform="translate(1535 646)" aria-hidden="true">
+  <defs>
+    <linearGradient id="clay-glaze" x1="0" y1=".42" x2="1" y2=".48">
+      <stop stop-color="#bda6f0"/><stop offset=".09" stop-color="#8f80cb"/>
+      <stop offset=".25" stop-color="#67588f"/><stop offset=".55" stop-color="#3c315f"/>
+      <stop offset=".85" stop-color="#221b3b"/><stop offset="1" stop-color="#594472"/>
+    </linearGradient>
+    <linearGradient id="clay-shadow" x1=".45" y1="0" x2=".55" y2="1">
+      <stop stop-color="#0e1028" stop-opacity=".58"/><stop offset=".27" stop-color="#171633" stop-opacity="0"/>
+      <stop offset=".69" stop-color="#241734" stop-opacity="0"/><stop offset="1" stop-color="#150e25" stop-opacity=".66"/>
+    </linearGradient>
+    <linearGradient id="clay-rim">
+      <stop stop-color="#e8d7fd"/><stop offset=".28" stop-color="#a894cf"/>
+      <stop offset=".8" stop-color="#514269"/><stop offset="1" stop-color="#9381ba"/>
+    </linearGradient>
+    <linearGradient id="leaf-light" x1=".25" y1="0" x2=".48" y2="1">
+      <stop stop-color="#80baca"/><stop offset=".33" stop-color="#408197"/>
+      <stop offset=".77" stop-color="#20435e"/><stop offset="1" stop-color="#14203f"/>
+    </linearGradient>
+    <linearGradient id="leaf-deep" x1=".35" y1="0" x2=".5" y2="1">
+      <stop stop-color="#617eab"/><stop offset=".54" stop-color="#2f527a"/><stop offset="1" stop-color="#121936"/>
+    </linearGradient>
+    <linearGradient id="leaf-curl" x1=".15" y1="0" x2=".7" y2="1">
+      <stop stop-color="#74a5ba"/><stop offset=".37" stop-color="#47768d"/><stop offset="1" stop-color="#1d304e"/>
+    </linearGradient>
+    <path id="planter-body" d="M-55 1A55 10 0 0 0 55 1C54 31 47 78 39 86A39 8 0 0 1-39 86C-47 78-54 31-55 1Z"/>
+    <clipPath id="planter-clip"><use href="#planter-body"/></clipPath>
+  </defs>
+  <ellipse cy="91" rx="75" ry="16" fill="url(#wb-shadow-soft)"/>
+  <ellipse cy="90" rx="45" ry="8" fill="#0e0d20"/>
+  <path d="M-36 85V90A36 7 0 0 0 36 90V85" fill="#221935" stroke="#100f25" stroke-width="1.4"/>
+  <ellipse rx="55" ry="10" fill="#17152c" stroke="url(#clay-rim)" stroke-width="4"/>
+  <ellipse cy="4" rx="50" ry="8" fill="#24182c"/>
+  {rows.map((row,i)=>
+    <g class="leaves">
+      {row.map(blade).map(leaf=>
+        <g stroke-linejoin="round">
+          <path d={leaf.full} fill={i===0?'url(#leaf-deep)':'url(#leaf-light)'} stroke="#1a2343" stroke-width="1.4"/>
+          <path d={leaf.fold} fill="#141a3d" opacity={i === 0 ? .52 : .44}/>
+          <path d={leaf.rib} stroke="#a0cfcd" stroke-width="1" opacity=".35" fill="none"/>
+          <path d={leaf.edge} stroke="#bfcbff" stroke-width="1.3" opacity=".51" fill="none"/>
+        </g>
+      )}
+    </g>
+  )}
+  <use href="#planter-body" fill="url(#clay-glaze)"/>
+  <use href="#planter-body" fill="url(#clay-shadow)"/>
+  <g clip-path="url(#planter-clip)">
+    <path d="M-54 4Q-32 11-26 43L-1 10Q36 20 48 40L52 3Z" fill="#120e2b" opacity=".34"/>
+    <path d="M-46 18Q-45 37-38 62" fill="none" stroke="#ddcbff" stroke-width="3.3" opacity=".32" stroke-linecap="round"/>
+    <path d="M-45 72A45 9 0 0 0 45 72" fill="none" stroke="#c68883" stroke-width="1.5" opacity=".7"/>
+    <path d="M-4 36A12 12 0 1 0 10 53Q-6 54-4 36" fill="#f5be92"/>
+    <use href="#spark" transform="translate(8 42) scale(.48)"/>
+  </g>
+  <path d="M-55 1A55 10 0 0 0 55 1" fill="none" stroke="url(#clay-rim)" stroke-width="4.2" stroke-linecap="round"/>
+  <g class="leaves drape">
+    <path d="M1 4Q-41-34-45 36Q-27 11 1 4M-2 5Q44-31 60 13Q26 6-2 5" fill="url(#leaf-curl)" stroke="#294264" stroke-width="1.4"/>
+    <path d="M1 4Q-35-11-45 36Q-27 11 1 4M-2 5Q32-12 60 13Q26 6-2 5" fill="#182d4b" opacity=".75"/>
+    <path d="M-45 36Q-36-30 1 4Q42-29 60 13" fill="none" stroke="#a1c4e9" opacity=".66" stroke-width="1.45"/>
+    <path d="M-4 4Q2-36 36-28Q14-16-4 4" fill="#4f8da1"/>
+  </g>
+</g>
+<style>
+  .leaves { transform-origin: 0 0; }
+  @media (prefers-reduced-motion:no-preference) {
+    .leaves { animation: sway 8s ease-in-out infinite alternate; }
+    .leaves + .leaves { animation-delay:-4s; animation-duration:6.7s; }
+    .leaves.drape { animation-direction:alternate-reverse; }
+  }
+  @keyframes sway {
+    from { transform:rotate(-.8deg) }
+    to { transform:rotate(1deg) }
+  }
+</style>

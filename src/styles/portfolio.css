@@ -332,6 +332,19 @@
     margin-bottom: 20px;
   }
 }
+@media (min-width: 961px) and (max-height: 840px) {
+  .studio .social { margin-top: 18px; }
+  .studio .intro p { margin-block: 16px 22px; }
+}
+@media (min-width: 961px) and (max-width: 1130px) {
+  .studio .intro-actions .button { padding-inline: 12px; font-size: .92rem; }
+  .studio .intro p { max-width: 33vw; }
+  .studio .social { gap: 12px; }
+}
+@media (min-width: 741px) and (max-width: 960px) {
+  .studio { padding: 112px 0 calc(155px + 36vw); }
+  .intro p { max-width: min(85vw, 46ch); }
+}
 @media (max-width: 740px) {
   .studio {
     display: flex;

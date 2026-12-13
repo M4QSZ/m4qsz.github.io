@@ -1,6 +1,5 @@
 ---
-// Hybrid 2.5D workbench: Astra's cozy illustrated warm-zone framing fused with unified pinhole 3D
-// geometry (F=1040 = 65cqw, horizon y=460, yaw=21deg) across the monitor screen, sculpted stand,
+// Shared desk camera and lighting for the two sides of the studio.
 // deskmat, 65% mechanical keyboard, ergonomic wireless mouse, hardcover books, and botanical planter.
 import {
   CAM_Y,
@@ -10,19 +9,22 @@ import {
   padFrame,
   padToWorld,
   proj,
-  r1,
   poly,
   linePath,
   roundedRectLocal,
-  type P2,
 } from './workbench/projection';
 import { monitor } from './workbench/monitor';
+import MonitorStand from './workbench/MonitorStand.astro';
 import { coffee } from './workbench/coffee';
 import { mouse } from './workbench/mouse';
 import { cables, cableShadowPaths, cableOcclusionShadows } from './workbench/cables';
-import { mugHandle, bookStack, warmPropGradients } from './workbench/warmProps';
+import Books from './workbench/Books.astro';
+import Lamp from './workbench/Lamp.astro';
+import Cup from './workbench/Cup.astro';
+import Plant from './workbench/Plant.astro';
+import Fox from './workbench/Fox.astro';
 
-// --- 1. Deskmat (matches monitor & stand 21deg diagonal, clear of dock and pause button) ---
+// Deskmat follows the keyboard angle.
 const [padCamU] = padFrame.camLocal();
 
 const padOuter = roundedRectLocal(PAD_W, PAD_D, 14, 4);
@@ -176,16 +178,16 @@ for (let r = 0; r < kbRows.length; r++) {
     const isSpace = r === 4 && idx === 3;
 
     const topFill = isAccent
-      ? '#ff957c'
+      ? '#ffac76'
       : isSpace
-        ? '#7b74c9'
+        ? '#71b1bb'
         : isMod
-          ? '#8c83d9'
-          : '#5a5a9c';
+          ? '#978cd6'
+          : '#777ac0';
     const frontFill = isAccent
       ? '#ba554c'
       : isSpace
-        ? '#48438a'
+        ? '#38637c'
         : isMod
           ? '#524c96'
           : '#37376e';
@@ -222,162 +224,16 @@ for (let r = 0; r < kbRows.length; r++) {
   }
 }
 
-// --- 4. Artisan Cylindrical Coffee Mug Geometry (true 3D cylindrical </> print wrapping) ---
-const MUG_CX = 380;
-const MUG_TOP_Y = 639;
-const MUG_BOT_Y = 742;
-const MUG_RX_TOP = 54;
-const MUG_RX_BOT = 47.5;
-const MUG_RY_TOP = 11.5;
-const MUG_RY_BOT = 14.5;
 
-function mugCyl(theta: number, y: number): P2 {
-  const t = Math.max(0, Math.min(1, (y - MUG_TOP_Y) / (MUG_BOT_Y - MUG_TOP_Y)));
-  const rx = MUG_RX_TOP + (MUG_RX_BOT - MUG_RX_TOP) * t;
-  const ry = MUG_RY_TOP + (MUG_RY_BOT - MUG_RY_TOP) * t;
-  return [MUG_CX + rx * Math.sin(theta), y + ry * Math.cos(theta)];
-}
-
-function mugCurve(pts: [number, number][], segs = 6): string {
-  const out: P2[] = [];
-  for (let i = 0; i < pts.length - 1; i++) {
-    const [a0, y0] = pts[i];
-    const [a1, y1] = pts[i + 1];
-    const start = i === 0 ? 0 : 1;
-    for (let s = start; s <= segs; s++) {
-      const f = s / segs;
-      out.push(mugCyl(a0 + (a1 - a0) * f, y0 + (y1 - y0) * f));
-    }
-  }
-  return linePath(out);
-}
-
-// Cylindrical </> emblem wrapped cleanly along the front ceramic curvature (theta in radians)
-const mugCodeLt = mugCurve([[-0.22, 672], [-0.46, 684.5], [-0.22, 697]]);
-const mugCodeSlash = mugCurve([[0.09, 667], [-0.07, 702]]);
-const mugCodeGt = mugCurve([[0.22, 672], [0.46, 684.5], [0.22, 697]]);
-// Subtle cylindrical stoneware glaze dip line near bottom foot
-const mugDipBand = (() => {
-  const topArc: P2[] = [];
-  const botArc: P2[] = [];
-  for (let i = 0; i <= 18; i++) {
-    const th = -Math.PI / 2 + (Math.PI * i) / 18;
-    topArc.push(mugCyl(th, 722));
-    botArc.push(mugCyl(th, 742));
-  }
-  return poly([...topArc, ...botArc.reverse()]);
-})();
-const mugDipRim = (() => {
-  const arc: P2[] = [];
-  for (let i = 0; i <= 18; i++) {
-    const th = -Math.PI / 2 + (Math.PI * i) / 18;
-    arc.push(mugCyl(th, 722));
-  }
-  return linePath(arc);
-})();
-
-// --- 5. Foreground-Right Layered 2.5D Potted Plant (horizon y=460 cylinder perspective) ---
-const POT_CX = 1568;
-const POT_TOP_Y = 626;
-const POT_BOT_Y = 732;
-const POT_RX_TOP = 67;
-const POT_RY_TOP = 10.7;
-const POT_RX_BOT = 53;
-const POT_RY_BOT = 13.9;
-
-const potBackRim = `M${POT_CX - POT_RX_TOP} ${POT_TOP_Y}A${POT_RX_TOP} ${POT_RY_TOP} 0 0 1 ${POT_CX + POT_RX_TOP} ${POT_TOP_Y}L${POT_CX + POT_RX_TOP - 4} ${POT_TOP_Y + 5}A${POT_RX_TOP - 4} ${POT_RY_TOP * 0.85} 0 0 0 ${POT_CX - POT_RX_TOP + 4} ${POT_TOP_Y + 5}Z`;
-const potFrontBody = `M${POT_CX - POT_RX_TOP} ${POT_TOP_Y}A${POT_RX_TOP} ${POT_RY_TOP} 0 0 0 ${POT_CX + POT_RX_TOP} ${POT_TOP_Y}L${POT_CX + POT_RX_BOT} ${POT_BOT_Y}A${POT_RX_BOT} ${POT_RY_BOT} 0 0 1 ${POT_CX - POT_RX_BOT} ${POT_BOT_Y}Z`;
-const bandT = 0.68;
-const bandY = r1(POT_TOP_Y + (POT_BOT_Y - POT_TOP_Y) * bandT);
-const bandRx = r1(POT_RX_TOP + (POT_RX_BOT - POT_RX_TOP) * bandT);
-const bandRy = r1(POT_RY_TOP + (POT_RY_BOT - POT_RY_TOP) * bandT);
-const potGlazeBand = `M${r1(POT_CX - bandRx)} ${bandY}A${bandRx} ${bandRy} 0 0 0 ${r1(POT_CX + bandRx)} ${bandY}L${POT_CX + POT_RX_BOT} ${POT_BOT_Y}A${POT_RX_BOT} ${POT_RY_BOT} 0 0 1 ${POT_CX - POT_RX_BOT} ${POT_BOT_Y}Z`;
-const potFrontLip = `M${POT_CX - POT_RX_TOP} ${POT_TOP_Y}A${POT_RX_TOP} ${POT_RY_TOP} 0 0 0 ${POT_CX + POT_RX_TOP} ${POT_TOP_Y}`;
-
-// Layered illustrated twilight botanical foliage (origin at soil center 1568, 629).
-const backLeaves = [
-  {
-    full: 'M-24 3C-48 -42 -64 -88 -70 -126C-44 -94 -24 -50 -8 3Z',
-    dark: 'M-16 3C-36 -40 -54 -84 -70 -126C-44 -94 -24 -50 -8 3Z',
-    vein: 'M-16 1C-38 -42 -55 -84 -66 -118',
-  },
-  {
-    full: 'M-10 2C-22 -64 -26 -126 -12 -172C6 -124 12 -62 6 2Z',
-    dark: 'M-2 2C-8 -60 -12 -122 -12 -172C6 -124 12 -62 6 2Z',
-    vein: 'M-2 0C-10 -60 -14 -120 -12 -162',
-  },
-  {
-    full: 'M10 2C18 -60 32 -124 54 -168C50 -114 38 -54 24 2Z',
-    dark: 'M17 2C26 -56 42 -118 54 -168C50 -114 38 -54 24 2Z',
-    vein: 'M17 0C27 -56 41 -114 51 -158',
-  },
-  {
-    full: 'M24 3C50 -38 74 -80 86 -116C66 -70 48 -32 34 3Z',
-    dark: 'M29 3C54 -36 74 -76 86 -116C66 -70 48 -32 34 3Z',
-    vein: 'M29 1C54 -36 72 -74 82 -108',
-  },
-];
-
-const midLeaves = [
-  {
-    full: 'M-20 4C-50 -24 -72 -64 -78 -108C-48 -82 -24 -42 -4 4Z',
-    dark: 'M-12 4C-38 -26 -60 -66 -78 -108C-48 -82 -24 -42 -4 4Z',
-    vein: 'M-12 2C-40 -26 -60 -64 -73 -100',
-    rim: 'M-20 4C-50 -24 -72 -64 -78 -108',
-    fill: 'url(#wb-leaf-lit)',
-  },
-  {
-    full: 'M-8 4C-28 -54 -26 -116 -4 -160C14 -110 18 -48 6 4Z',
-    dark: 'M-1 4C-11 -52 -11 -112 -4 -160C14 -110 18 -48 6 4Z',
-    vein: 'M-1 2C-13 -52 -13 -108 -4 -150',
-    rim: 'M-8 4C-28 -54 -26 -116 -4 -160',
-    fill: 'url(#wb-leaf-lit)',
-  },
-  {
-    full: 'M6 4C22 -46 44 -96 70 -130C56 -80 38 -34 20 4Z',
-    dark: 'M13 4C30 -44 50 -90 70 -130C56 -80 38 -34 20 4Z',
-    vein: 'M13 2C30 -44 50 -88 66 -122',
-    rim: 'M6 4C22 -46 44 -96 70 -130',
-    fill: 'url(#wb-leaf-mid)',
-  },
-  {
-    full: 'M-26 5C-50 -10 -66 -32 -74 -58C-48 -44 -28 -24 -12 5Z',
-    dark: 'M-19 5C-42 -12 -58 -34 -74 -58C-48 -44 -28 -24 -12 5Z',
-    vein: 'M-19 3C-42 -12 -57 -32 -68 -53',
-    rim: 'M-26 5C-50 -10 -66 -32 -74 -58',
-    fill: 'url(#wb-leaf-lit)',
-  },
-];
-
-// Foreground leaves growing from deep inside the soil (-2..-1), arching UP over the ceramic lip
-// and draping cleanly WITHIN the pot width (zero bezel poke-out, shadows clipped strictly to pot wall).
-const frontLeaves = [
-  {
-    shadow: 'M-24 9C-42 12 -54 22 -58 34C-42 30 -26 24 -10 15Z',
-    full: 'M-18 -1C-36 -14 -54 -2 -58 26C-40 16 -24 10 -6 4Z',
-    dark: 'M-13 1C-30 -4 -46 6 -58 26C-40 16 -24 10 -6 4Z',
-    vein: 'M-14 0C-32 -5 -46 5 -54 21',
-    rim: 'M-18 -1C-36 -14 -54 -2 -58 26',
-  },
-  {
-    shadow: 'M12 10C30 13 42 22 46 33C32 29 18 23 4 15Z',
-    full: 'M12 -1C28 -12 44 -1 48 24C32 15 18 10 2 4Z',
-    dark: 'M8 1C24 -3 38 6 48 24C32 15 18 10 2 4Z',
-    vein: 'M9 0C25 -4 38 5 44 19',
-    rim: 'M12 -1C28 -12 44 -1 48 24',
-  },
-];
-
-const command = 'cargo run';
 ---
 
 <div class="bench" aria-hidden="true">
   <svg class="objects" viewBox="-800 160 3200 1080">
     <defs>
       <linearGradient id="wood" x2="0" y2="1">
-        <stop stop-color="#754469" />
-        <stop offset=".065" stop-color="#402744" />
-        <stop offset=".23" stop-color="#271a38" />
+        <stop stop-color="#704363" />
+        <stop offset=".065" stop-color="#412743" />
+        <stop offset=".23" stop-color="#251d3e" />
         <stop offset=".46" stop-color="#100f23" />
         <stop offset=".6" stop-color="#080912" />
       </linearGradient>
@@ -387,7 +243,7 @@ const command = 'cargo run';
         <stop offset="1" stop-color="#f06538" stop-opacity="0" />
       </radialGradient>
       <radialGradient id="indigo">
-        <stop stop-color="#827aff" stop-opacity=".86" />
+        <stop stop-color="#6d8bfc" stop-opacity=".86" />
         <stop offset="1" stop-color="#4948ec" stop-opacity="0" />
       </radialGradient>
       <radialGradient id="wb-shadow-soft">
@@ -395,25 +251,10 @@ const command = 'cargo run';
         <stop offset=".58" stop-color="#090717" stop-opacity=".36" />
         <stop offset="1" stop-color="#090717" stop-opacity="0" />
       </radialGradient>
-      <linearGradient id="ceramic">
-        <stop stop-color="#ffba7a" />
-        <stop offset=".09" stop-color="#c9604f" />
-        <stop offset=".32" stop-color="#693148" />
-        <stop offset=".76" stop-color="#271b3b" />
-        <stop offset=".94" stop-color="#362c54" />
-        <stop offset="1" stop-color="#625891" />
-      </linearGradient>
-      <linearGradient id="wb-mug-clay" x1="0" y1="0" x2="1" y2="0">
-        <stop stop-color="#e39a74" />
-        <stop offset=".16" stop-color="#9e5a54" />
-        <stop offset=".52" stop-color="#4e2f44" />
-        <stop offset=".85" stop-color="#261d36" />
-        <stop offset="1" stop-color="#4c436b" />
-      </linearGradient>
       <linearGradient id="wb-mug-lip" x1="0" y1="0" x2="1" y2="0">
         <stop stop-color="#ffd9a3" />
-        <stop offset=".28" stop-color="#e09070" />
-        <stop offset=".68" stop-color="#7c5678" />
+        <stop offset=".28" stop-color="#ffebbb" />
+        <stop offset=".68" stop-color="#ecae89" />
         <stop offset="1" stop-color="#9b8fc7" />
       </linearGradient>
       <linearGradient id="wb-mug-inner" x1="0" y1="0" x2="1" y2="0">
@@ -478,7 +319,7 @@ const command = 'cargo run';
         <stop offset=".32" stop-color="black" />
         <stop offset="1" stop-color="black" stop-opacity="0" />
       </radialGradient>
-      <mask id="wb-steam-mask" maskUnits="userSpaceOnUse" x="290" y="436" width="200" height="216">
+      <mask id="wb-steam-mask" mask-type="luminance" maskUnits="userSpaceOnUse" x="290" y="436" width="200" height="216">
         <rect x="290" y="436" width="200" height="216" fill="url(#wb-steam-fade-grad)" />
         <g class="steam-wake" fill="url(#wb-steam-gap)"></g>
       </mask>
@@ -505,146 +346,10 @@ const command = 'cargo run';
           ry={coffee.openingClip.ry}
         />
       </clipPath>
-      <linearGradient id="wb-mug-ink" gradientUnits="userSpaceOnUse" x1="342" y1="686" x2="416" y2="686">
-        <stop stop-color="#ffe2b5" stop-opacity=".95" />
-        <stop offset=".38" stop-color="#e6a688" stop-opacity=".86" />
-        <stop offset=".72" stop-color="#9c6a7a" stop-opacity=".68" />
-        <stop offset="1" stop-color="#765678" stop-opacity=".54" />
-      </linearGradient>
-      <linearGradient id="wb-mug-glaze" x1="0" y1="0" x2="1" y2="0">
-        <stop stop-color="#ffe9c7" stop-opacity=".34" />
-        <stop offset=".45" stop-color="#ffd5a8" stop-opacity=".08" />
-        <stop offset="1" stop-color="#ffd5a8" stop-opacity="0" />
-      </linearGradient>
-      {warmPropGradients.map((g) => (
-        <linearGradient
-          id={g.id}
-          x1={g.x1}
-          y1={g.y1}
-          x2={g.x2}
-          y2={g.y2}
-          gradientUnits={g.units ?? 'objectBoundingBox'}
-        >
-          {g.stops.map((s) => (
-            <stop offset={s.offset} stop-color={s.color} stop-opacity={s.opacity} />
-          ))}
-        </linearGradient>
-      ))}
-      {bookStack.books.map((bk) => (
-        <clipPath id={bk.topCoverClipId}>
-          <path d={bk.topBoardTop} />
-        </clipPath>
-      ))}
-      <clipPath id="wb-handle-body-clip">
-        <path d={mugHandle.outerBody} clip-rule="evenodd" />
-      </clipPath>
-      <clipPath id="wb-mug-body-clip">
-        <path d="M326 639H434L428 730Q425 753 380 753T332 730Z" />
-      </clipPath>
-      <linearGradient id="brass" x1="0" y1="0" x2=".8" y2=".33">
-        <stop stop-color="#472840" />
-        <stop offset=".33" stop-color="#ac5860" />
-        <stop offset=".52" stop-color="#fca467" />
-        <stop offset=".64" stop-color="#8d3d45" />
-        <stop offset="1" stop-color="#371c3d" />
-      </linearGradient>
+
       <clipPath id="wb-cable-shadow-clip">
         <rect x="-800" y="661" width="3200" height="580" />
       </clipPath>
-      <clipPath id="wb-stand-top-clip">
-        <path d={monitor.baseTopDeck} />
-      </clipPath>
-      <clipPath id="wb-stand-neck-clip">
-        <path d={monitor.neckFrontFace} />
-      </clipPath>
-      <linearGradient
-        id="wb-stand-base"
-        gradientUnits="userSpaceOnUse"
-        x1={monitor.grad.baseTop.x1}
-        y1={monitor.grad.baseTop.y1}
-        x2={monitor.grad.baseTop.x2}
-        y2={monitor.grad.baseTop.y2}
-      >
-        <stop stop-color="#7d74c2" />
-        <stop offset=".32" stop-color="#4b4585" />
-        <stop offset=".72" stop-color="#26244f" />
-        <stop offset="1" stop-color="#191938" />
-      </linearGradient>
-      <linearGradient
-        id="wb-stand-wall"
-        gradientUnits="userSpaceOnUse"
-        x1={monitor.grad.baseWall.x1}
-        y1={monitor.grad.baseWall.y1}
-        x2={monitor.grad.baseWall.x2}
-        y2={monitor.grad.baseWall.y2}
-      >
-        <stop stop-color="#5d569c" />
-        <stop offset=".42" stop-color="#2c2a59" />
-        <stop offset=".8" stop-color="#161736" />
-        <stop offset="1" stop-color="#101129" />
-      </linearGradient>
-      <radialGradient
-        id="wb-stand-glow"
-        gradientUnits="userSpaceOnUse"
-        cx={monitor.grad.baseGlow.cx}
-        cy={monitor.grad.baseGlow.cy}
-        r={monitor.grad.baseGlow.rx}
-      >
-        <stop stop-color="#9e95ff" stop-opacity=".34" />
-        <stop offset=".55" stop-color="#6b63d9" stop-opacity=".13" />
-        <stop offset="1" stop-color="#3c3787" stop-opacity="0" />
-      </radialGradient>
-      <linearGradient
-        id="wb-stand-rim-grad"
-        gradientUnits="userSpaceOnUse"
-        x1={monitor.grad.baseWall.x1}
-        y1={monitor.grad.baseWall.y1}
-        x2={monitor.grad.baseWall.x2}
-        y2={monitor.grad.baseWall.y2}
-      >
-        <stop stop-color="#d2ccff" stop-opacity=".86" />
-        <stop offset=".48" stop-color="#9c94e6" stop-opacity=".56" />
-        <stop offset=".85" stop-color="#6861ab" stop-opacity=".24" />
-        <stop offset="1" stop-color="#45407d" stop-opacity="0" />
-      </linearGradient>
-      <linearGradient
-        id="wb-stand-neck-front"
-        gradientUnits="userSpaceOnUse"
-        x1={monitor.grad.neckFront.x1}
-        y1={monitor.grad.neckFront.y1}
-        x2={monitor.grad.neckFront.x2}
-        y2={monitor.grad.neckFront.y2}
-      >
-        <stop stop-color="#968cd9" />
-        <stop offset=".18" stop-color="#585194" />
-        <stop offset=".58" stop-color="#292754" />
-        <stop offset=".88" stop-color="#181838" />
-        <stop offset="1" stop-color="#363266" />
-      </linearGradient>
-      <linearGradient
-        id="wb-stand-neck-side"
-        gradientUnits="userSpaceOnUse"
-        x1={monitor.grad.neckSide.x1}
-        y1={monitor.grad.neckSide.y1}
-        x2={monitor.grad.neckSide.x2}
-        y2={monitor.grad.neckSide.y2}
-      >
-        <stop stop-color="#7c73bf" />
-        <stop offset=".48" stop-color="#4e4885" />
-        <stop offset="1" stop-color="#2c2854" />
-      </linearGradient>
-      <linearGradient
-        id="wb-stand-neck-sheen"
-        gradientUnits="userSpaceOnUse"
-        x1={monitor.grad.neckSheen.x1}
-        y1={monitor.grad.neckSheen.y1}
-        x2={monitor.grad.neckSheen.x2}
-        y2={monitor.grad.neckSheen.y2}
-      >
-        <stop stop-color="#d9d4ff" stop-opacity=".22" />
-        <stop offset=".55" stop-color="#a89ef5" stop-opacity=".08" />
-        <stop offset="1" stop-color="#8b82de" stop-opacity="0" />
-      </linearGradient>
       <linearGradient id="wb-mat" x1="0" y1="0" x2="1" y2="1">
         <stop stop-color="#26244d" />
         <stop offset=".42" stop-color="#171634" />
@@ -767,52 +472,7 @@ const command = 'cargo run';
       <clipPath id="wb-mouse-shell-clip">
         <path d={mouse.shellSilhouette} />
       </clipPath>
-      <clipPath id="wb-pot-front-clip">
-        <path d={potFrontBody} />
-      </clipPath>
-      <linearGradient id="wb-pot-body" x1="0" y1="0" x2="1" y2=".06">
-        <stop stop-color="#8f84d6" />
-        <stop offset=".16" stop-color="#4d437a" />
-        <stop offset=".58" stop-color="#241f40" />
-        <stop offset=".88" stop-color="#16132b" />
-        <stop offset="1" stop-color="#2d284f" />
-      </linearGradient>
-      <linearGradient id="wb-pot-glaze" x1="0" y1="0" x2="1" y2="0">
-        <stop stop-color="#5a4b85" />
-        <stop offset=".24" stop-color="#302752" />
-        <stop offset=".7" stop-color="#17142e" />
-        <stop offset="1" stop-color="#241f42" />
-      </linearGradient>
-      <linearGradient id="wb-pot-rim" x1="0" y1="0" x2="1" y2="0">
-        <stop stop-color="#b8aff7" />
-        <stop offset=".35" stop-color="#7d72bd" />
-        <stop offset=".8" stop-color="#4a4278" />
-        <stop offset="1" stop-color="#6c629c" />
-      </linearGradient>
-      <linearGradient id="wb-leaf-back" x1=".1" y1="0" x2=".8" y2="1">
-        <stop stop-color="#2e3f6b" />
-        <stop offset=".55" stop-color="#1b2647" />
-        <stop offset="1" stop-color="#11172e" />
-      </linearGradient>
-      <linearGradient id="wb-leaf-mid" x1=".05" y1="0" x2=".85" y2="1">
-        <stop stop-color="#445d91" />
-        <stop offset=".48" stop-color="#24355e" />
-        <stop offset="1" stop-color="#141d38" />
-      </linearGradient>
-      <linearGradient id="wb-leaf-lit" x1="0" y1="0" x2=".9" y2="1">
-        <stop stop-color="#5d78ad" />
-        <stop offset=".4" stop-color="#2e4473" />
-        <stop offset="1" stop-color="#172242" />
-      </linearGradient>
-      <linearGradient id="wb-leaf-front" x1="0" y1="0" x2="1" y2="1">
-        <stop stop-color="#6883ba" />
-        <stop offset=".44" stop-color="#32497a" />
-        <stop offset="1" stop-color="#182447" />
-      </linearGradient>
-      <linearGradient id="beam" x1=".4" y1="0" x2=".6" y2="1">
-        <stop stop-color="#ffd384" stop-opacity=".55" />
-        <stop offset="1" stop-color="#ff8858" stop-opacity=".02" />
-      </linearGradient>
+
     </defs>
 
     <!-- Reflected window, varnish and the narrow strip of light along the back edge. -->
@@ -823,221 +483,79 @@ const command = 'cargo run';
       <path stroke={i % 2 ? '#fbb1ac' : '#050819'} opacity=".09" d={`M${(i * 337) % 1721 - 166} ${667 + ((i * 67) % 184)}h${42 + ((i * 77) % 154)}`} />
     ))}
 
-    <!-- Left warm zone: Astra's cozy illustrated drafting lamp, stacked books and coffee mug. -->
     <g class="warm">
-      <ellipse cx="341" cy="706" rx="416" ry="116" fill="url(#lamplight)" opacity=".82" />
-      <path d="M273 417 140 725Q373 775 624 705L379 374Z" fill="url(#beam)" />
-      <ellipse cx="328" cy="431" rx="168" ry="168" fill="url(#lamplight)" opacity=".63" />
-      <ellipse cx="151" cy="707" rx="124" ry="17" fill="#180f25" opacity=".71" />
-      <ellipse cx="153" cy="694" rx="88" ry="15" fill="#110d1c" stroke="#ee8056" stroke-width="2" />
-      <path d="M65 693q8-23 88-23t88 23q-79 20-176 0" fill="#492337" />
-      <path d="M148 678 70 410 261 304M166 676 89 418 273 316" fill="none" stroke="#19132a" stroke-width="11" />
-      <path d="M171 675 94 420 275 319M152 661 82 421" fill="none" stroke="#ed875a" stroke-width="3" />
-      <path d="M103 687Q-3 434 76 417T265 309" fill="none" stroke="#181323" stroke-width="4" />
-      <circle cx="80" cy="414" r="21" fill="#171225" stroke="#ac5661" stroke-width="4" />
-      <circle cx="80" cy="414" r="8" fill="url(#brass)" />
-      <g transform="translate(324 399) rotate(-25)">
-        <rect x="-29" y="-121" width="58" height="81" rx="14" fill="url(#brass)" stroke="#efa36a" stroke-width="2" />
-        <path d="M-85 0Q-66-86 0-86T85 0Z" fill="url(#brass)" stroke="#fb9965" stroke-width="2" />
-        <path d="M-70-29q26-55 79-52" fill="none" stroke="#ffc58b" stroke-width="3" opacity=".52" />
-        <ellipse rx="86" ry="19" fill="#ffcc74" stroke="#ff995c" stroke-width="5" />
-        <ellipse rx="73" ry="15" fill="#fff2b8" />
-        <circle cy="4" r="17" fill="#fff8d4" />
-        <ellipse cy="15" rx="112" ry="64" fill="url(#lamplight)" opacity=".5" />
-      </g>
-      <!-- Stack of 3 sculpted pinhole-3D hardcover books with overhanging boards, curved spines & satin ribbon -->
-      <g class="book-stack">
-        <path d={bookStack.deskAmbientShadow} fill="#0c091c" opacity=".64" />
-        <path d={bookStack.deskContactShadow} fill="#080614" opacity=".84" />
-        {bookStack.books.map((bk, bi) => (
-          <g class={`book book-${bk.id}`}>
-            {bi > 0 && (bk.castShadowOnBelow || bk.contactShadowOnBelow) && (
-              <g clip-path={`url(#${bookStack.books[bi - 1].topCoverClipId})`}>
-                {bk.castShadowOnBelow && <path d={bk.castShadowOnBelow} fill="#0c081a" opacity=".46" />}
-                {bk.contactShadowOnBelow && <path d={bk.contactShadowOnBelow} fill="#080514" opacity=".76" />}
-              </g>
-            )}
-            <!-- Overhanging bottom board -->
-            <path d={bk.bottomBoardRightEdge} fill={bk.fills.boardEdge} />
-            <path d={bk.bottomBoardTopLip} fill={bk.fills.topCover} />
-            <path d={bk.bottomBoardLipHighlight} fill="none" stroke={bk.fills.lipHighlightColor} stroke-width=".8" opacity=".48" stroke-linecap="round" />
-            <!-- Recessed page block, overhang occlusion shadows, leaf grooves & woven headband -->
-            <path d={bk.pageBlock} fill={bk.fills.pageBlock} />
-            <path d={bk.pageBlockOverhangShadow} fill="#261224" opacity=".46" />
-            <path d={bk.pageBlockTightOcclusion} fill="#14091a" opacity=".58" />
-            <path d={bk.pageBlockSpineShadow} fill="#1e0e21" opacity=".42" />
-            {bk.pageBlockLines.map((ln) => (
-              <path d={ln.path} fill="none" stroke="#854b3c" stroke-width=".75" opacity={ln.opacity} stroke-linecap="round" />
-            ))}
-            <path d={bk.headband} fill={bk.fills.headbandColor} opacity=".92" />
-            <!-- Curved spine hollow & right cloth wrap -->
-            <path d={bk.spineHollowDark} fill="#10091c" opacity=".82" />
-            <path d={bk.spineCapRight} fill={bk.fills.boardEdge} />
-            <!-- Top overhanging hardcover board, French hinge groove & blind-debossed cover frame -->
-            <path d={bk.topBoardRightEdge} fill={bk.fills.boardEdge} />
-            <path d={bk.topBoardTop} fill={bk.fills.topCover} />
-            <path d={bk.topBoardRimLight} fill="none" stroke={bk.fills.lipHighlightColor} stroke-width="1" opacity=".52" stroke-linecap="round" />
-            <path d={bk.hingeGrooveDark} fill="none" stroke="#11091d" stroke-width="1.35" opacity=".48" stroke-linecap="round" />
-            <path d={bk.hingeGrooveLight} fill="none" stroke={bk.fills.lipHighlightColor} stroke-width=".75" opacity=".32" stroke-linecap="round" />
-            {bk.coverDebossShadow && (
-              <path d={bk.coverDebossShadow} fill="none" stroke="#1a0d22" stroke-width="1.15" opacity=".34" stroke-linejoin="round" />
-            )}
-            {bk.coverDebossLight && (
-              <path d={bk.coverDebossLight} fill="none" stroke="#ffcca0" stroke-width=".7" opacity=".24" stroke-linecap="round" />
-            )}
-            {bk.coverEmblemDark && (
-              <path d={bk.coverEmblemDark} fill="none" stroke="#1a0d22" stroke-width="1.2" opacity=".38" stroke-linejoin="round" stroke-linecap="round" />
-            )}
-            {bk.coverEmblemLight && (
-              <path d={bk.coverEmblemLight} fill="none" stroke="#ffd2a6" stroke-width=".75" opacity=".28" stroke-linecap="round" />
-            )}
-            <!-- Rounded cloth spine, raised bookbinding hubs, gold foil rules & title bars -->
-            <path d={bk.spineFront} fill={bk.fills.spine} />
-            <path d={bk.spineTopSheen} fill="url(#wb-book-spine-sheen)" />
-            <path d={bk.spineBottomShade} fill="url(#wb-book-spine-shade)" />
-            <path d={bk.spineTopEdgeHighlight} fill="none" stroke={bk.fills.lipHighlightColor} stroke-width=".95" opacity=".48" stroke-linecap="round" />
-            {bk.spineBands.map((band) => (
-              <g>
-                <path d={band.shadow} fill="none" stroke="#12081c" stroke-width="1.4" opacity=".48" stroke-linecap="round" />
-                <path d={band.body} fill={bk.fills.spine} />
-                <path d={band.highlight} fill="none" stroke={bk.fills.lipHighlightColor} stroke-width="1.05" opacity=".52" stroke-linecap="round" />
-              </g>
-            ))}
-            {bk.spineFoilRules.map((rule) => (
-              <path d={rule.path} fill="none" stroke={bk.fills.foilColor} stroke-width={rule.width} opacity={rule.opacity} stroke-linecap="round" />
-            ))}
-            {bk.spineTitleBars.map((bar) => (
-              <path d={bar.path} fill="none" stroke={bk.fills.foilColor} stroke-width={bar.width} opacity={bar.opacity} stroke-linecap="round" />
-            ))}
-            {bk.spineEmblem && <path d={bk.spineEmblem} fill={bk.fills.foilColor} opacity=".78" />}
-            <!-- Trailing satin ribbon bookmark -->
-            {bk.ribbon && (
-              <g class="book-ribbon">
-                <path d={bk.ribbon.shadow} fill="#0e071a" opacity=".44" />
-                <path d={bk.ribbon.body} fill="url(#wb-book-ribbon)" />
-                <path d={bk.ribbon.edgeShade} fill="#260919" opacity=".26" />
-                <path d={bk.ribbon.sheen} fill="none" stroke="#ffc9b5" stroke-width=".95" opacity=".55" stroke-linecap="round" />
-              </g>
-            )}
+      <Lamp />
+      <Books />
+      <g transform="translate(19 0)">
+        <Cup />
+        <!-- Thick glazed ceramic rim, recessed interior wall, rich velvety espresso crema & overhead lamp reflection -->
+        <ellipse cx="380" cy="639" rx="54" ry="11.5" fill="url(#wb-mug-inner)" />
+        <g clip-path="url(#wb-mug-opening-clip)">
+          <!-- Recessed inner stoneware wall waterline AO -->
+          <path d={coffee.waterlineAo} fill="#180a16" opacity=".46" />
+          <!-- Deep roasted espresso volume + warm subsurface glow -->
+          <ellipse
+            cx={coffee.liquidEllipse.cx}
+            cy={coffee.liquidEllipse.cy}
+            rx={coffee.liquidEllipse.rx}
+            ry={coffee.liquidEllipse.ry}
+            fill="url(#wb-coffee-base)"
+          />
+          <path d={coffee.subsurfacePool} fill="url(#wb-coffee-warmth)" />
+          <!-- Velvety golden-caramel crema meniscus ring, marbled swirls & delicate rim micro-foam -->
+          <path d={coffee.cremaOuterRing} fill="url(#wb-coffee-crema)" />
+          <g filter="url(#wb-coffee-soft)">
+            <path d={coffee.cremaSwirlPrimary} fill="url(#wb-coffee-swirl)" />
+            <path d={coffee.cremaSwirlSecondary} fill="url(#wb-coffee-swirl)" opacity=".82" />
+            <!-- Overhead brass lamp reflection halo & cool twilight sky shimmer on the glossy liquid mirror -->
+            <path class="coffee-shimmer" d={coffee.lampReflectionHalo} fill="url(#wb-coffee-lamp-refl)" />
+            <path d={coffee.skyReflection} fill="url(#wb-coffee-sky-refl)" />
           </g>
-        ))}
-      </g>
-      <!-- Artisan dipped-stoneware coffee mug with unified glazed ceramic handle & cylindrically wrapped </> -->
-      <ellipse cx="421" cy="750" rx="126" ry="19" fill="#1e122b" opacity=".76" />
-      <ellipse cx="381" cy="750" rx="53" ry="10.5" fill="#110a1d" opacity=".86" />
-      <!-- Fired-in-one-piece glazed ceramic stoneware handle (zero dark outline, matching #ceramic) -->
-      <g class="mug-handle">
-        <path d={mugHandle.innerThickness} fill="url(#wb-handle-inner)" />
-        <path d={mugHandle.innerFloorLight} fill="url(#wb-handle-inner-lit)" />
-        <path d={mugHandle.outerBody} fill="url(#wb-handle-ceramic)" fill-rule="evenodd" />
-        <g clip-path="url(#wb-handle-body-clip)">
-          <path d={mugHandle.topCrest} fill="url(#wb-handle-top)" />
-          <path d={mugHandle.lowerUnderside} fill="url(#wb-handle-under)" />
-          <path d={mugHandle.upperUnderside} fill="#26122c" opacity=".46" />
-          <path d={mugHandle.glazeHighlight} fill="url(#wb-handle-glaze)" />
-          <path d={mugHandle.glazeFineRim} fill="none" stroke="#fff0d4" stroke-width="1.25" stroke-linecap="round" opacity=".64" />
-        </g>
-      </g>
-      <!-- Tapered stoneware mug body + dipped clay foot + ceramic handle welds + cylindrical </> + glaze pass -->
-      <path d="M326 639H434L428 730Q425 753 380 753T332 730Z" fill="url(#ceramic)" />
-      <g clip-path="url(#wb-mug-body-clip)">
-        <!-- Dipped unglazed terracotta-stoneware lower band -->
-        <path d={mugDipBand} fill="url(#wb-mug-clay)" />
-        <path d={mugDipRim} fill="none" stroke="#241326" stroke-width="1.4" opacity=".48" />
-        <path d={mugDipRim} fill="none" stroke="#ffca99" stroke-width=".9" opacity=".24" transform="translate(0 1.2)" />
-        <!-- Subtle feathered contact shadows tucked cleanly under ceramic handle joins -->
-        <path d={mugHandle.upperWallShadow} fill="url(#wb-handle-wall-shadow)" />
-        <path d={mugHandle.lowerWallShadow} fill="url(#wb-handle-wall-shadow)" />
-        <!-- Cylindrically wrapped </> ceramic print (perspective-curved + lamp-to-shadow ink gradient) -->
-        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-          <g stroke="#210f24" stroke-width="4.4" opacity=".26" transform="translate(.4 1.1)">
-            <path d={mugCodeLt} />
-            <path d={mugCodeSlash} />
-            <path d={mugCodeGt} />
-          </g>
-          <g stroke="url(#wb-mug-ink)" stroke-width="3.7">
-            <path d={mugCodeLt} />
-            <path d={mugCodeSlash} />
-            <path d={mugCodeGt} />
-          </g>
-        </g>
-        <!-- Satin ceramic glaze specular reflection sweeping OVER both clay and printed ink -->
-        <path d="M335 645L347 645L351 744L339 744Z" fill="url(#wb-mug-glaze)" />
-        <path d="M338 652L341.5 734" stroke="#ffe5bd" stroke-width="2.1" stroke-linecap="round" opacity=".36" />
-        <path d="M427 650L423 734" stroke="#998fe6" stroke-width="1.8" stroke-linecap="round" opacity=".26" />
-      </g>
-      <!-- Subtle grounded foot bevel -->
-      <path d="M335 737Q380 755 425 737" fill="none" stroke="#180d1e" stroke-width="1.6" opacity=".45" />
-      <!-- Seamless fired-clay weld flares fusing handle stems directly across the mug's left glazed wall -->
-      <path d={mugHandle.upperJoinLight} fill="url(#wb-handle-weld-top)" />
-      <path d={mugHandle.lowerJoinLight} fill="url(#wb-handle-weld-bot)" />
-      <!-- Thick glazed ceramic rim, recessed interior wall, rich velvety espresso crema & overhead lamp reflection -->
-      <ellipse cx="380" cy="639" rx="54" ry="11.5" fill="url(#wb-mug-inner)" />
-      <g clip-path="url(#wb-mug-opening-clip)">
-        <!-- Recessed inner stoneware wall waterline AO -->
-        <path d={coffee.waterlineAo} fill="#180a16" opacity=".46" />
-        <!-- Deep roasted espresso volume + warm subsurface glow -->
-        <ellipse
-          cx={coffee.liquidEllipse.cx}
-          cy={coffee.liquidEllipse.cy}
-          rx={coffee.liquidEllipse.rx}
-          ry={coffee.liquidEllipse.ry}
-          fill="url(#wb-coffee-base)"
-        />
-        <path d={coffee.subsurfacePool} fill="url(#wb-coffee-warmth)" />
-        <!-- Velvety golden-caramel crema meniscus ring, marbled swirls & delicate rim micro-foam -->
-        <path d={coffee.cremaOuterRing} fill="url(#wb-coffee-crema)" />
-        <g filter="url(#wb-coffee-soft)">
-          <path d={coffee.cremaSwirlPrimary} fill="url(#wb-coffee-swirl)" />
-          <path d={coffee.cremaSwirlSecondary} fill="url(#wb-coffee-swirl)" opacity=".82" />
-          <!-- Overhead brass lamp reflection halo & cool twilight sky shimmer on the glossy liquid mirror -->
-          <path class="coffee-shimmer" d={coffee.lampReflectionHalo} fill="url(#wb-coffee-lamp-refl)" />
-          <path d={coffee.skyReflection} fill="url(#wb-coffee-sky-refl)" />
-        </g>
-        <!-- Soft silky lamp catchlight crescent & subtle thermal convection ripples -->
-        <path class="coffee-shimmer" filter="url(#wb-coffee-sheen)" d={coffee.lampReflectionCore} fill="#fff1cf" opacity=".46" />
-        <path d={coffee.rippleOuter} fill="none" stroke="#eda16b" stroke-width=".75" opacity=".32" stroke-linecap="round" />
-        <path d={coffee.rippleInner} fill="none" stroke="#ffe0b8" stroke-width=".7" opacity=".26" stroke-linecap="round" />
-        <!-- Luminous capillary meniscus clinging to the warm glazed ceramic wall -->
-        <path d={coffee.meniscusBackLit} fill="none" stroke="#f0a875" stroke-width="1.15" opacity=".76" stroke-linecap="round" />
-        <path d={coffee.meniscusFrontSoft} fill="none" stroke="#a64f3b" stroke-width="1.1" opacity=".48" stroke-linecap="round" />
-        {coffee.microBubbles.map((b) => (
-          <ellipse cx={b.cx} cy={b.cy} rx={b.rx} ry={b.ry} fill={b.fill} opacity={b.opacity} />
-        ))}
-      </g>
-      <!-- Thick glazed stoneware rim + lamp specular lip catchlights -->
-      <ellipse cx="380" cy="639" rx="54" ry="11.5" fill="none" stroke="url(#wb-mug-lip)" stroke-width="3.6" />
-      <path d={coffee.rimFrontInnerEdge} fill="none" stroke="#291224" stroke-width=".9" opacity=".42" stroke-linecap="round" />
-      <path d={coffee.rimCatchlightLeft} fill="none" stroke="#fff3d6" stroke-width="1.45" opacity=".68" stroke-linecap="round" />
-      <path d={coffee.rimCatchlightBackRight} fill="none" stroke="#d4c4ff" stroke-width="1.0" opacity=".34" stroke-linecap="round" />
-      <!-- The same soft mask fades the plume at the top and parts it along the pointer trail. -->
-      <g class="coffee-steam" mask="url(#wb-steam-mask)">
-        <g filter="url(#wb-steam-mist)" fill="url(#wb-steam-grad)">
-          {coffee.mistPlumes.map((p) => (
-            <path
-              class={p.className}
-              d={p.path}
-              style={`--steam-dur:${p.duration};--steam-delay:${p.delay};--steam-static:${p.staticOpacity}`}
-            />
+          <!-- Soft silky lamp catchlight crescent & subtle thermal convection ripples -->
+          <path class="coffee-shimmer" filter="url(#wb-coffee-sheen)" d={coffee.lampReflectionCore} fill="#fff1cf" opacity=".46" />
+          <path d={coffee.rippleOuter} fill="none" stroke="#eda16b" stroke-width=".75" opacity=".32" stroke-linecap="round" />
+          <path d={coffee.rippleInner} fill="none" stroke="#ffe0b8" stroke-width=".7" opacity=".26" stroke-linecap="round" />
+          <!-- Luminous capillary meniscus clinging to the warm glazed ceramic wall -->
+          <path d={coffee.meniscusBackLit} fill="none" stroke="#f0a875" stroke-width="1.15" opacity=".76" stroke-linecap="round" />
+          <path d={coffee.meniscusFrontSoft} fill="none" stroke="#a64f3b" stroke-width="1.1" opacity=".48" stroke-linecap="round" />
+          {coffee.microBubbles.map((b) => (
+            <ellipse cx={b.cx} cy={b.cy} rx={b.rx} ry={b.ry} fill={b.fill} opacity={b.opacity} />
           ))}
         </g>
-        <g filter="url(#wb-steam-wisp)" fill="url(#wb-steam-grad)">
-          {coffee.wispPlumes.map((p) => (
-            <path
-              class={p.className}
-              d={p.path}
-              style={`--steam-dur:${p.duration};--steam-delay:${p.delay};--steam-static:${p.staticOpacity}`}
-            />
-          ))}
-        </g>
-        <g filter="url(#wb-steam-core)" fill="url(#wb-steam-core-grad)">
-          {coffee.corePlumes.map((p) => (
-            <path
-              class={p.className}
-              d={p.path}
-              style={`--steam-dur:${p.duration};--steam-delay:${p.delay};--steam-static:${p.staticOpacity}`}
-            />
-          ))}
+        <!-- Thick glazed stoneware rim + lamp specular lip catchlights -->
+        <ellipse cx="380" cy="639" rx="54" ry="11.5" fill="none" stroke="url(#wb-mug-lip)" stroke-width="3.6" />
+        <path d={coffee.rimFrontInnerEdge} fill="none" stroke="#291224" stroke-width=".9" opacity=".42" stroke-linecap="round" />
+        <path d={coffee.rimCatchlightLeft} fill="none" stroke="#fff3d6" stroke-width="1.45" opacity=".68" stroke-linecap="round" />
+        <path d={coffee.rimCatchlightBackRight} fill="none" stroke="#d4c4ff" stroke-width="1.0" opacity=".34" stroke-linecap="round" />
+        <!-- The same soft mask fades the plume at the top and parts it along the pointer trail. -->
+        <g class="coffee-steam" mask="url(#wb-steam-mask)">
+          <g filter="url(#wb-steam-mist)" fill="url(#wb-steam-grad)">
+            {coffee.mistPlumes.map((p) => (
+              <path
+                class={p.className}
+                d={p.path}
+                style={`--steam-dur:${p.duration};--steam-delay:${p.delay};--steam-static:${p.staticOpacity}`}
+              />
+            ))}
+          </g>
+          <g filter="url(#wb-steam-wisp)" fill="url(#wb-steam-grad)">
+            {coffee.wispPlumes.map((p) => (
+              <path
+                class={p.className}
+                d={p.path}
+                style={`--steam-dur:${p.duration};--steam-delay:${p.delay};--steam-static:${p.staticOpacity}`}
+              />
+            ))}
+          </g>
+          <g filter="url(#wb-steam-core)" fill="url(#wb-steam-core-grad)">
+            {coffee.corePlumes.map((p) => (
+              <path
+                class={p.className}
+                d={p.path}
+                style={`--steam-dur:${p.duration};--steam-delay:${p.delay};--steam-static:${p.staticOpacity}`}
+              />
+            ))}
+          </g>
         </g>
       </g>
     </g>
@@ -1069,38 +587,7 @@ const command = 'cargo run';
           ))}
         </g>
       </g>
-      <!-- Unified pinhole-3D studio monitor stand (base plate, machined L-foot, angled 3D aluminum column & VESA hub) -->
-      <g class="monitor-stand">
-        <path d={monitor.baseAmbientShadow} fill="#080717" opacity=".50" />
-        <path d={monitor.baseContactShadow} fill="#040410" opacity=".82" />
-        <path d={monitor.baseFootBevel} fill="#0c0d22" />
-        <path d={monitor.baseFrontWall} fill="url(#wb-stand-wall)" />
-        <path d={monitor.baseTopDeck} fill="url(#wb-stand-base)" />
-        <g clip-path="url(#wb-stand-top-clip)">
-          <path d={monitor.baseScreenGlow} fill="url(#wb-stand-glow)" />
-          <path d={monitor.neckBaseAmbientShadow} fill="#0b091e" opacity=".46" />
-          <path d={monitor.neckBaseContactShadow} fill="#060514" opacity=".82" />
-        </g>
-        <path d={monitor.baseBackEdgeShade} fill="none" stroke="#181736" stroke-width=".9" opacity=".68" stroke-linejoin="round" />
-        <path d={monitor.baseFrontRimHighlight} fill="none" stroke="url(#wb-stand-rim-grad)" stroke-width="1.3" stroke-linecap="round" />
-        <!-- Machined L-foot transition collar & 3D brushed-aluminum column -->
-        <path d={monitor.neckFootCollar} fill="url(#wb-stand-neck-front)" />
-        <path d={monitor.neckFootFilletHighlight} fill="none" stroke="#b9b2f5" stroke-width="1.05" opacity=".36" stroke-linecap="round" />
-        <path d={monitor.neckLeftSide} fill="url(#wb-stand-neck-side)" />
-        <path d={monitor.neckRightBevel} fill="#141430" />
-        <path d={monitor.neckFrontFace} fill="url(#wb-stand-neck-front)" />
-        <g clip-path="url(#wb-stand-neck-clip)">
-          <path d={monitor.neckFrontSheen} fill="url(#wb-stand-neck-sheen)" />
-          <path d={monitor.neckChinShadowSoft} fill="#070618" opacity=".42" />
-          <path d={monitor.neckChinShadowTight} fill="#050412" opacity=".76" />
-        </g>
-        <path d={monitor.neckLeftChamfer} fill="none" stroke="#c8c2ff" stroke-width="1.4" opacity=".62" stroke-linecap="round" />
-        <path d={monitor.neckRightEdgeLine} fill="none" stroke="#4f498c" stroke-width=".85" opacity=".56" stroke-linecap="round" />
-        <!-- Rear VESA articulation hub behind bottom monitor bezel -->
-        <path d={monitor.vesaHubLipShadow} fill="#060514" opacity=".72" />
-        <path d={monitor.vesaHubLeftEdge} fill="#25224d" />
-        <path d={monitor.vesaHubBody} fill="#12132e" />
-      </g>
+      <MonitorStand />
 
       <!-- Deskmat, 3D 65% mechanical keyboard & molded ergonomic wireless mouse -->
       <g class="peripherals">
@@ -1162,78 +649,14 @@ const command = 'cargo run';
         </g>
       </g>
 
-      <!-- Foreground-right layered 2.5D potted plant -->
-      <g class="plant">
-        <ellipse cx={POT_CX + 12} cy={POT_BOT_Y + 6} rx={POT_RX_BOT * 1.72} ry={POT_RY_BOT * 1.6} fill="url(#wb-shadow-soft)" opacity=".9" />
-        <ellipse cx={POT_CX} cy={POT_BOT_Y + 2} rx={POT_RX_BOT * 1.1} ry={POT_RY_BOT * 1.05} fill="#0c0a1d" opacity=".84" />
-
-        <path d={potBackRim} fill="#2d264d" stroke="#7c71b8" stroke-width="1.2" />
-        <ellipse cx={POT_CX} cy={POT_TOP_Y + 2} rx={POT_RX_TOP - 3} ry={POT_RY_TOP * 0.92} fill="#141026" />
-        <ellipse cx={POT_CX} cy={POT_TOP_Y + 4} rx={POT_RX_TOP - 8} ry={POT_RY_TOP * 0.72} fill="#23192e" />
-
-        <g transform={`translate(${POT_CX} ${POT_TOP_Y + 3})`}>
-          <g class="foliage foliage-back">
-            {backLeaves.map((leaf) => (
-              <g>
-                <path d={leaf.full} fill="url(#wb-leaf-back)" />
-                <path d={leaf.dark} fill="#0e1529" opacity=".34" />
-                <path d={leaf.vein} fill="none" stroke="#5f74a8" stroke-width="1" opacity=".26" stroke-linecap="round" />
-              </g>
-            ))}
-          </g>
-
-          <g class="foliage foliage-mid">
-            {midLeaves.map((leaf) => (
-              <g>
-                <path d={leaf.full} fill={leaf.fill} />
-                <path d={leaf.dark} fill="#111933" opacity=".32" />
-                <path d={leaf.vein} fill="none" stroke="#99aad9" stroke-width="1" opacity=".32" stroke-linecap="round" />
-                <path d={leaf.rim} fill="none" stroke="#9aa2f0" stroke-width="1.25" opacity=".5" stroke-linecap="round" />
-              </g>
-            ))}
-          </g>
-        </g>
-
-        <!-- Front tapered ceramic pot body (overlaps back/mid leaf stems) -->
-        <path d={potFrontBody} fill="url(#wb-pot-body)" stroke="#5b5187" stroke-width="1.35" stroke-linejoin="round" />
-        <path d={potGlazeBand} fill="url(#wb-pot-glaze)" opacity=".82" />
-        <path d={`M${POT_CX - POT_RX_TOP + 13} ${POT_TOP_Y + 12}L${POT_CX - POT_RX_BOT + 12} ${POT_BOT_Y - 10}`} stroke="#c3bcff" stroke-width="5" stroke-linecap="round" opacity=".15" />
-
-        <!-- Overhanging leaf cast shadows clipped strictly to the front ceramic pot wall -->
-        <g clip-path="url(#wb-pot-front-clip)">
-          <g transform={`translate(${POT_CX} ${POT_TOP_Y + 3})`}>
-            {frontLeaves.map((leaf) => (
-              <path d={leaf.shadow} fill="#09081a" opacity=".5" />
-            ))}
-          </g>
-        </g>
-
-        <!-- Thick curved front ceramic lip -->
-        <path d={potFrontLip} fill="none" stroke="url(#wb-pot-rim)" stroke-width="4.4" stroke-linecap="round" />
-
-        <!-- Foreground leaves growing out of the dark soil and arching cleanly over the ceramic rim -->
-        <g transform={`translate(${POT_CX} ${POT_TOP_Y + 3})`}>
-          <g class="foliage foliage-front">
-            {frontLeaves.map((leaf) => (
-              <g>
-                <path d={leaf.full} fill="url(#wb-leaf-front)" />
-                <path d={leaf.dark} fill="#121b38" opacity=".3" />
-                <path d={leaf.vein} fill="none" stroke="#a2b4e3" stroke-width=".95" opacity=".34" stroke-linecap="round" />
-                <path d={leaf.rim} fill="none" stroke="#a4abf5" stroke-width="1.25" opacity=".52" stroke-linecap="round" />
-              </g>
-            ))}
-          </g>
-        </g>
-      </g>
+      <Plant />
+      <Fox />
     </g>
   </svg>
 
-  <!-- Shared-camera 3D perspective monitor rig (exact F=1040, VX=800, VY=460, -21deg yaw matching stand, deskmat & keyboard) -->
-  <div
-    class="monitor-rig"
-    style={`--mon-persp:${monitor.css.perspectiveCqw};--mon-origin:${monitor.css.perspectiveOrigin};--mon-w:${monitor.css.widthPct};--mon-l:${monitor.css.leftPct};--mon-t:${monitor.css.topPct};--mon-z:${monitor.css.translateZCqw};--mon-yaw:${monitor.css.rotateYDeg}`}
-  >
-    <svg class="monitor" viewBox="0 0 420 266" text-rendering="geometricPrecision">
+  <div class="monitor-rig">
+    <svg class="monitor" viewBox="0 0 420 266" preserveAspectRatio="none" text-rendering="geometricPrecision"
+      style={{ width: monitor.css.widthPct, height: monitor.css.heightPct, left: monitor.css.leftPct, top: monitor.css.topPct }}>
     <defs>
       <linearGradient id="mon-bezel" x1="0" y1="0" x2=".95" y2="1">
         <stop stop-color="#1b1c38" />
@@ -1248,14 +671,14 @@ const command = 'cargo run';
         <stop offset="1" stop-color="#534d8a" />
       </linearGradient>
       <linearGradient id="lcd" x1="0" y1="0" x2=".95" y2="1">
-        <stop stop-color="#272b61" />
-        <stop offset=".52" stop-color="#171a3b" />
-        <stop offset="1" stop-color="#262152" />
+        <stop stop-color="#253462" />
+        <stop offset=".52" stop-color="#141d3b" />
+        <stop offset="1" stop-color="#202252" />
       </linearGradient>
       <radialGradient id="mon-code-glow" cx=".38" cy=".42" r=".58">
         <stop stop-color="#7c73ff" stop-opacity=".22" />
         <stop offset=".6" stop-color="#4f48c4" stop-opacity=".08" />
-        <stop offset="1" stop-color="#171a3b" stop-opacity="0" />
+        <stop offset="1" stop-color="#141d3b" stop-opacity="0" />
       </radialGradient>
       <radialGradient id="mon-term-glow" cx=".26" cy=".92" r=".42">
         <stop stop-color="#72e8cb" stop-opacity=".14" />
@@ -1266,9 +689,9 @@ const command = 'cargo run';
         <stop offset="1" stop-color="#c6a6ff" stop-opacity="0" />
       </linearGradient>
       <linearGradient id="mon-status" x1="0" y1="0" x2="1" y2="0">
-        <stop stop-color="#7767db" />
-        <stop offset=".55" stop-color="#6152bf" />
-        <stop offset="1" stop-color="#4e42a6" />
+        <stop stop-color="#5dacc3" />
+        <stop offset=".55" stop-color="#706cce" />
+        <stop offset="1" stop-color="#9361b4" />
       </linearGradient>
       <linearGradient id="wb-glass" x1="0" y1="0" x2=".9" y2="1">
         <stop stop-color="#ffffff" stop-opacity=".09" />
@@ -1367,7 +790,7 @@ const command = 'cargo run';
         <text x="27" y="219.5" fill="#86edd0" font-size="12.5">~/dev</text>
         <text x="79" y="220" fill="#c3a6ff">❯</text>
         <svg x="97" y="201" width="96" height="27">
-          <text class="command" y="19" textLength="86" lengthAdjust="spacingAndGlyphs">{command}</text>
+          <text class="command" y="19" textLength="86" lengthAdjust="spacingAndGlyphs">cargo run</text>
         </svg>
         <g class="typing">
           <rect class="caret" x="187" y="206.5" width="9.5" height="16" rx="1.2" fill="#ffe5b2" />
@@ -1416,22 +839,12 @@ const command = 'cargo run';
   .monitor-rig {
     position: absolute;
     inset: 0;
-    perspective: var(--mon-persp);
-    perspective-origin: var(--mon-origin);
     translate: calc(var(--cool-shift) * 1cqw) 0;
     pointer-events: none;
   }
   .monitor {
+    overflow: visible;
     position: absolute;
-    /* 2x layout supersampling downscaled via scale(0.5) inside the shared pinhole camera
-       (F=1040=65cqw, VX=800, VY=460, yaw=21deg) locks screen, neck, and stand to 0.0px error
-       while forcing 2x sharp texture rasterization in Chromium 3D. */
-    width: var(--mon-w);
-    left: var(--mon-l);
-    top: var(--mon-t);
-    transform-origin: 50% 50%;
-    transform: translateZ(var(--mon-z)) rotateY(var(--mon-yaw)) scale(0.5);
-    will-change: transform;
     box-shadow: 0 22px 72px #4134bf94, 0 0 48px #7d70ff38;
     border-radius: 2.6%;
   }
@@ -1440,10 +853,7 @@ const command = 'cargo run';
     transform-box: fill-box;
     transform-origin: 50% 88%;
   }
-  .foliage {
-    transform-box: fill-box;
-    transform-origin: 50% 100%;
-  }
+
   @media (prefers-reduced-motion: no-preference) {
     .steam-plume {
       animation: steam-rise var(--steam-dur, 6.5s) ease-in-out infinite var(--steam-delay, 0s);
@@ -1472,15 +882,7 @@ const command = 'cargo run';
     .reflection {
       animation: lit 9s ease-in-out infinite -8s;
     }
-    .foliage-back {
-      animation: leaf-sway 9s ease-in-out infinite alternate;
-    }
-    .foliage-mid {
-      animation: leaf-sway 7.5s ease-in-out infinite alternate-reverse -2s;
-    }
-    .foliage-front {
-      animation: leaf-sway-front 8.5s ease-in-out infinite alternate -1s;
-    }
+
   }
   @keyframes steam-rise {
     0% {
@@ -1558,23 +960,16 @@ const command = 'cargo run';
     22%, 32% { opacity: .92; }
     50% { opacity: .7; }
   }
-  @keyframes leaf-sway {
-    from { transform: rotate(-.9deg); }
-    to { transform: rotate(1.1deg); }
-  }
-  @keyframes leaf-sway-front {
-    from { transform: rotate(-.6deg); }
-    to { transform: rotate(.7deg); }
-  }
-  @media (min-width: 741px) and (max-width: 1000px) {
-    .bench { --cool-shift: 3.5; }
-    .warm { transform: translateX(-56px); }
+
+  @media (min-width: 741px) and (max-width: 960px) {
+    .bench { width: 112%; --cool-shift: -7.5; }
+    .warm { transform: translateX(106px); }
   }
   @media (max-width: 740px) {
     .bench {
       width: 133%;
-      --cool-shift: -13.75;
+      --cool-shift: -16.5;
     }
-    .warm { transform: translateX(196px); }
+    .warm { transform: translateX(194px); }
   }
 </style>

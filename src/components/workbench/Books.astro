@@ -1,0 +1,59 @@
+---
+import { frame, proj, poly, linePath, type P2 } from './projection';
+
+// Project the boards, page edges and bookmark with the keyboard's camera.
+// The spines each carry a small typographic mark in the colour of the paper.
+const books = [
+  { x:-649,z:1075,w:187,d:148,y:0,h:31,yaw:-4,cloth:'#48426e',edge:'#998aca',mark:'{ }',title:'ALGORITHMS' },
+  { x:-646,z:1070,w:176,d:135,y:31,h:25,yaw:6,cloth:'#b95755',edge:'#ff9f70',mark:'>_',title:'SYSTEMS' },
+  { x:-646,z:1073,w:169,d:132,y:56,h:28,yaw:-8,cloth:'#366072',edge:'#87bcb7',mark:'✦',title:'DESIGN' },
+].map(({x,z,w,d,y,h,yaw,...paint})=>{
+  const {toWorld} = frame(x,z,yaw);
+  const p = (u:number,a:number,v:number) => proj(...toWorld(u-w/2,y+a,v-d/2));
+  const top = (a:number) => poly([p(0,a,0),p(w,a,0),p(w,a,d),p(0,a,d)]);
+  const edge = (a:number,b:number,inset=0) => poly([p(w-inset,a,inset),p(w-inset,a,d-inset),p(w-inset,b,d-inset),p(w-inset,b,inset)]);
+  const [l,t]=p(0,h,d),[r,b]=p(w,h,d);
+  const transform = 'matrix('+[(r-l)/w,(b-t)/w,0,(p(0,0,d)[1]-t)/h,l,t].join(' ')+')';
+  const grooves = [6,10,17].map((a,i)=>linePath([p(w-3,a,6+i*14),p(w-3,a,d-11-i*6)]));
+  const tab = (v:number):P2[] => [p(w-3,h*.55,v),p(w+8,h*.55,v),p(w+13,-5,v)];
+  return {...paint,w,h,transform,cover:top(h),bottom:edge(0,3),board:edge(h-3,h),paper:edge(3,h-3,3),
+    emblem:poly([[0,-29],[39,0],[0,29],[-39,0]].map(([u,v])=>p(w/2+u,h,d/2+v))),
+    grooves,ribbon:poly([...tab(74),p(w+13,-2,80),...tab(87).reverse()])};
+});
+---
+<g class="book-stack" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="paper" x2=".24" y2="1">
+      <stop stop-color="#a25554"/><stop offset=".4" stop-color="#ffcb89"/><stop offset=".94" stop-color="#d88861"/>
+    </linearGradient>
+    <linearGradient id="cloth-light" x2=".98" y2=".14">
+      <stop stop-color="#23132f" stop-opacity=".52"/><stop offset=".7" stop-color="#29173c" stop-opacity=".04"/>
+      <stop offset="1" stop-color="#ffa263" stop-opacity=".25"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="142" cy="766" rx="205" ry="25" fill="url(#wb-shadow-soft)"/>
+  <path d="M24 768 97 733 299 732 232 773 29 773Z" fill="#120e26" opacity=".64"/>
+  {books.map((s,i)=>
+    <g>
+      <path d={s.bottom} fill={s.cloth} stroke="#30203e" stroke-width="2"/>
+      <path d={s.paper} fill="url(#paper)"/>
+      {s.grooves.map(d=><path d={d} fill="none" stroke="#8e4844" opacity=".52"/>)}
+      <path d={s.board} fill={s.cloth} stroke="#38243e" stroke-width="1.6"/>
+      <path d={s.cover} fill={s.edge} stroke={s.edge} stroke-width="1.6"/>
+      <path d={s.cover} fill="url(#cloth-light)"/>
+      {i===2 && <path d={s.emblem} fill="none" stroke="#ffe4af" stroke-width="1.8" opacity=".64"/>}
+      <g transform={s.transform}>
+        <rect width={s.w} height={s.h} rx="4" fill={s.cloth} stroke="#251936" stroke-width="1.6"/>
+        <rect width={s.w} height={s.h} rx="4" fill="url(#cloth-light)"/>
+        <path d={`M2 3H${s.w-3}`} stroke={s.edge} stroke-width="2" opacity=".6"/>
+        <path d={`M2 ${s.h-3}H${s.w-2}`} stroke="#1e1637" stroke-width="4" opacity=".34"/>
+        <g fill="#ffe5ae" opacity=".88" font-family="Consolas, monospace">
+          <text x="23" y={s.h/2+4} font-size="13.5" font-weight="bold">{s.mark}</text>
+          <text x="49" y={s.h/2+3.7} font-size="10.5" letter-spacing="1.6">{s.title}</text>
+          <rect x={s.w-20} y={s.h/2-5} width="5" height="10" rx="1"/>
+        </g>
+      </g>
+      {i===1 && <path d={s.ribbon} stroke="#963649" fill="#ff8365"/>}
+    </g>
+  )}
+</g>
