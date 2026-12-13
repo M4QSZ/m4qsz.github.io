@@ -200,7 +200,11 @@ const light = ['#ffbd85','#fedbb1','#c396fc','#94b7ff'];
       var(--bg) 100%
     );
   }
-  .workspace :global(.motion) { z-index: 2; }
+  .workspace :global(.motion) {
+    z-index: 2;
+    right: clamp(16px, 2%, 32px);
+    bottom: clamp(16px, 2.8%, 32px);
+  }
   .panorama, canvas, .window {
     position:absolute;
     inset:0 0 auto;
@@ -261,6 +265,10 @@ const light = ['#ffbd85','#fedbb1','#c396fc','#94b7ff'];
     .window {background:linear-gradient(#090b24aa,#0b0d2bc2 58%,transparent 82%)}
     .window::before { left:5% }
     .window::after { right:5% }
-    .workspace :global(.motion) {bottom:116px;right:8px}
+    .workspace :global(.motion) {
+      top: 74px;
+      right: 12px;
+      bottom: auto;
+    }
   }
 </style>
