@@ -82,20 +82,16 @@ export interface MouseGeometry {
 // Placement on deskmat (clear of keyboard right edge u=71 and deskmat stitch u=191)
 const M_U0 = 132;
 const M_V0 = 4;
-// Natural ergonomic yaw showing a sleek 3/4 product-design silhouette with centered scroll wheel
-const M_YAW = 7;
-// Sleek 2.22:1 elongated pro wireless proportions (Logitech G Pro X Superlight silhouette)
-const M_LEN = 112;
-const M_HALF_W = 25.2;
-const M_PEAK_H = 24.2;
+// Aligned cleanly with keyboard & deskmat (PAD_YAW = 21deg) so L/R click buttons, scroll wheel,
+// and hinge seam lock 100% into the exact same 3D vanishing lines as the mechanical keyboard!
+const M_YAW = 21;
+// Realistic sleek Logitech G Pro X Superlight proportions matching keyboard scale (KB_H_BACK = 17)
+const M_LEN = 128;
+const M_HALF_W = 21.6;
+const M_PEAK_H = 14.5;
+const M_FRONT_DECK_H = 5.4;
 const HL = M_LEN / 2;
-const SKATE_Y = PAD_H + 0.7;
-
-// Aerodynamic dome arch: sleek low front click deck sloping up into plush palm hump behind center (t = +0.20 -> s = 0.60)
-const PEAK_S = 0.60;
-const ARCH_A = 1.62;
-const ARCH_B = ARCH_A * ((1 - PEAK_S) / PEAK_S);
-const ARCH_NORM = Math.pow(PEAK_S, ARCH_A) * Math.pow(1 - PEAK_S, ARCH_B);
+const SKATE_Y = PAD_H + 0.6;
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const k = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -123,24 +119,26 @@ function localU(uNorm: number, t: number): number {
   return uNorm * halfWidthSide(t, false);
 }
 
-function spineArch(t: number): number {
-  const s = Math.max(0, Math.min(1, (t + 1) / 2));
-  if (s <= 0 || s >= 1) return 0;
-  return (Math.pow(s, ARCH_A) * Math.pow(1 - s, ARCH_B)) / ARCH_NORM;
-}
-
 function waistH(t: number): number {
   const s = Math.max(0, Math.min(1, (t + 1) / 2));
-  // Low aerodynamic click lip at nose (4.0), sculpted mid-flank (~8.0), smooth tucked tail (5.2)
-  const ends = 4.0 * (1 - s) + 5.2 * s;
-  const lift = 3.6 * Math.pow(Math.sin(Math.PI * s), 1.18);
+  // Low aerodynamic click lip at nose (2.8), gently curved flank (~4.9), tucked palm tail (3.6)
+  const ends = 2.8 * (1 - s) + 3.6 * s;
+  const lift = 1.8 * Math.pow(Math.sin(Math.PI * s), 1.15);
   return ends + lift;
 }
 
 function spineH(t: number): number {
   const s = Math.max(0, Math.min(1, (t + 1) / 2));
-  const ends = 4.0 * (1 - s) + 5.2 * s;
-  return ends + (M_PEAK_H - 4.72) * spineArch(t);
+  const ends = 2.8 * (1 - s) + 3.6 * s;
+  // Low, flat-sloped pro click deck across front half + plush rear palm hump behind hinge
+  // Keeps scroll wheel & center click split aligned cleanly with the keyboard's 3D perspective!
+  const deck = M_FRONT_DECK_H * Math.pow(Math.sin(Math.PI * s), 0.78);
+  const humpRise = Math.max(0, M_PEAK_H - M_FRONT_DECK_H - 3.2);
+  const hump =
+    humpRise *
+    Math.pow(smoothstep(-0.35, 0.35, t), 1.25) *
+    Math.pow(1 - smoothstep(0.35, 1.0, t), 0.85);
+  return ends + deck + hump;
 }
 
 function shellH(uNorm: number, t: number): number {
@@ -148,18 +146,18 @@ function shellH(uNorm: number, t: number): number {
   const wh = waistH(t);
   const sh = spineH(t);
   const crown = Math.max(0, sh - wh);
-  // Broad sculpted click paddles in front transitioning to plush curved palm dome in rear
-  const domeExp = 2.38 - 0.36 * smoothstep(-0.55, 0.35, t);
-  const domePow = 0.62 - 0.06 * smoothstep(-0.55, 0.35, t);
+  // Broad sculpted L/R click paddles in front transitioning smoothly to rounded palm dome in rear
+  const domeExp = 2.55 - 0.45 * smoothstep(-0.45, 0.35, t);
+  const domePow = 0.56 - 0.04 * smoothstep(-0.45, 0.35, t);
   const dome = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), domeExp)), domePow);
-  // Subtle right-handed ergonomic tilt: left click ridge catches upper-left monitor glow
-  const ergoCant = -0.85 * u * (1 - u * u) * (1 - t * t);
+  // Subtle right-handed ergonomic cant catching upper-left monitor glow
+  const ergoCant = -0.45 * u * (1 - u * u) * (1 - t * t);
   return wh + crown * dome + ergoCant;
 }
 
-// Curved hinge seam separating front L/R click paddles from palm shell (generous pro-mouse paddles)
+// Curved hinge seam separating symmetric front L/R click paddles from palm shell
 function hingeT(uNorm: number): number {
-  return -0.06 - 0.08 * uNorm * uNorm;
+  return -0.10 - 0.06 * uNorm * uNorm;
 }
 
 // Computes an ultra-smooth C1 closed silhouette from a dense 3D projected point cloud using
@@ -506,14 +504,14 @@ export function buildMouse(): MouseGeometry {
   }
   const centerSplit = smoothOpen(splitPts);
 
-  // --- 8. True 3D Upright Cylindrical Scroll Wheel (recessed cleanly inside click deck) ---
-  const W_T0 = -0.72;
-  const W_T1 = -0.44;
+  // --- 8. True 3D Upright Cylindrical Scroll Wheel (centered cleanly between L/R click paddles) ---
+  const W_T0 = -0.74;
+  const W_T1 = -0.38;
   const W_TMID = (W_T0 + W_T1) / 2;
   const W_HT = (W_T1 - W_T0) / 2;
-  const WELL_HW = 3.9; // recessed slot half-width
-  const WHEEL_HW = 2.7; // cylinder wheel half-width
-  const WHEEL_RISE = 1.15; // sleek low-seated scroll wheel tucked cleanly inside click valley
+  const WELL_HW = 3.7; // recessed slot half-width
+  const WHEEL_HW = 2.55; // cylinder wheel half-width
+  const WHEEL_RISE = 1.35; // crisp seated 3D arch crown centered cleanly inside the click deck valley
 
   const deckY = (u: number, t: number): number => {
     const hw = halfWidthSide(t, u < 0);
@@ -597,16 +595,16 @@ export function buildMouse(): MouseGeometry {
   });
 
   // --- 9. Crisp Tiny Subtle DPI / Status Indicator Dot Behind Scroll Wheel ---
-  // Seated cleanly on the click deck just behind the scroll wheel, tucked inside the silhouette below top rim
-  const dpiPt = shellProj(-0.14, -0.28, -0.35);
-  const dpiDot = { cx: r1(dpiPt[0]), cy: r1(dpiPt[1]), r: 0.9 };
+  // Centered right on the spine (uNorm = 0) between wheel well (-0.38) and hinge seam (-0.10)
+  const dpiPt = shellProj(0, -0.24, 0.1);
+  const dpiDot = { cx: r1(dpiPt[0]), cy: r1(dpiPt[1]), r: 0.95 };
 
   // --- 10. Two Ultra-Sleek, Slim, Flush Dark-Indigo Ergonomic Thumb Pills ---
-  // Tucked cleanly along the upper-left ergonomic thumb crease (uNorm = -0.96, thin vertical profile)
+  // Seated in true ergonomic mid-left thumb position STRICTLY BEHIND the hinge seam (t = -0.16)!
   const buildThumbPill = (tStart: number, tEnd: number): { fill: string; highlight: string } => {
     const tMid = (tStart + tEnd) / 2;
     const tHalf = (tEnd - tStart) / 2;
-    const pillHalfH = 0.96; // ultra-slim flush matte side pills
+    const pillHalfH = 0.85; // ultra-slim flush matte side pills
     const pillPts: P2[] = [];
     const steps = 20;
 
@@ -614,23 +612,21 @@ export function buildMouse(): MouseGeometry {
       const a = (i / steps) * Math.PI * 2;
       const ca = Math.cos(a);
       const sa = Math.sin(a);
-      // Sleek elongated capsule shape in (t, h) along the curved left ergonomic crease
       const t = tMid + Math.sign(ca) * Math.pow(Math.abs(ca), 0.62) * tHalf;
       const hRel = Math.sign(sa) * Math.pow(Math.abs(sa), 0.85) * pillHalfH;
-      const yCenter = PAD_H + waistH(t) + 1.5;
-      // Tuck flush onto the curved left shell surface at uNorm = -0.97 (minimal relief)
-      const uBase = -halfWidthSide(t, true) * 0.97 - 0.16;
+      const yCenter = PAD_H + waistH(t) + 1.15;
+      // Tuck flush onto the curved mid-left shell surface at uNorm = -0.97
+      const uBase = -halfWidthSide(t, true) * 0.97 - 0.14;
       const u = uBase + (hRel < 0 ? Math.abs(hRel) * 0.24 : 0);
       pillPts.push(mProj(u, yCenter + hRel, t * HL));
     }
 
-    // Delicate top hairline catching soft monitor light ONLY on the upper lip of each pill
     const hiPts: P2[] = [];
     for (let i = 0; i <= 8; i++) {
       const f = -0.78 + (1.56 * i) / 8;
       const t = tMid + f * tHalf;
-      const yTop = PAD_H + waistH(t) + 1.5 + pillHalfH * 0.9;
-      const uTop = -halfWidthSide(t, true) * 0.97 - 0.16;
+      const yTop = PAD_H + waistH(t) + 1.15 + pillHalfH * 0.9;
+      const uTop = -halfWidthSide(t, true) * 0.97 - 0.14;
       hiPts.push(mProj(uTop, yTop, t * HL));
     }
 
@@ -640,8 +636,9 @@ export function buildMouse(): MouseGeometry {
     };
   };
 
-  const frontThumb = buildThumbPill(-0.30, -0.06);
-  const backThumb = buildThumbPill(0.02, 0.24);
+  // Placed strictly behind hingeL (t=-0.16) right where the thumb rests naturally on the middle flank
+  const frontThumb = buildThumbPill(0.0, 0.22);
+  const backThumb = buildThumbPill(0.27, 0.49);
 
   // --- 11. Delicate Partial Rim Highlight (ONLY monitor-lit upper-left & top ridge) ---
   // Extract points from shellSil.pts whose angle around centroid lies in the upper-left lit arc:
