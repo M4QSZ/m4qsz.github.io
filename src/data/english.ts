@@ -105,16 +105,17 @@ export const englishProjects: EnglishProject[] = [
   },
   {
     slug: 'web-servicios', number: '07', title: 'Technical services website', type: 'Astro project · professional site',
-    description: 'A service website with configurable content, project gallery and direct contact channels.',
+    description: 'Electrical and HVAC services website with a panoramic interactive house hero, BTU calculator, illustrated cases and direct contact channels.',
     stack: ['Astro', 'Tailwind CSS', 'JavaScript'],
     accent: 'teal',
     variant: 'screenshot',
-    liveUrl: 'https://set-ingenieria.vercel.app',
+    liveUrl: 'https://set-ingenieria.vercel.app/',
     images: [
-      { src: '/images/web-servicios.webp', alt: 'Astro technical services website hero with service overview and contact links', caption: 'Responsive Astro + Tailwind layout driven by a single central configuration file.' },
+      { src: '/images/web-servicios.webp', alt: 'SET Ingeniería panoramic hero featuring an interactive electrical and HVAC house illustration', caption: 'Full-width panoramic hero with interactive house visual, quick quote CTAs and service navigation.' },
+      { src: '/images/web-servicios-btu.webp', alt: 'Interactive BTU calculator in SET Ingeniería estimating air conditioning capacity', caption: 'Interactive BTU sizing calculator based on room area, sun exposure and typical occupancy.' },
     ],
     sections: [
-      ['Goal', 'Present electrical and climate control services, experience, process, testimonials, projects and contact routes clearly.'],
+      ['Goal', 'Present electrical and climate control services clearly with an interactive house hero, an interactive BTU calculator, illustrated cases, experience, process, testimonials and direct contact routes.'],
       ['Implementation', 'Astro and Tailwind CSS organize the site into reusable sections and a responsive layout.'],
       ['Maintenance', 'A central configuration stores the key contact and business information, reducing edits across individual components.'],
       ['Evidence', 'The local implementation was reviewed. Traffic, lead generation and business results have not been verified.'],

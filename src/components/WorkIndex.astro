@@ -15,7 +15,7 @@ const studies=research(en);
 const pages=[
   ['suite-site','Cockpit Suite',t('Sitio bilingüe con demos, buscador de funciones y novedades de cada aplicación.','Bilingual site with demos, feature search and release notes.'),suiteUrl],
   ['alma-storefront','Alma',t('Catálogo de joyería con búsqueda y demostración de compra en Next.js y Supabase.','Jewelry catalog with search and a demo checkout in Next.js and Supabase.'),project+'comercio-nextjs/'],
-  ['web-servicios','SET Ingeniería',t('Sitio de servicios eléctricos y térmicos con galería de instalaciones en Astro.','Electrical and HVAC services website with an installation gallery built in Astro.'),project+'web-servicios/'],
+  ['web-servicios','SET Ingeniería',t('Sitio de servicios eléctricos y climatización con casa interactiva, calculadora de BTU y casos ilustrados en Astro.','Electrical and HVAC services site with an interactive house view, BTU calculator and illustrated cases in Astro.'),'https://set-ingenieria.vercel.app/'],
   ['pulseras-qr','MedPulse SOS',t('Prototipo de identificación para emergencias mediante pulseras QR y NFC.','Emergency identification prototype using QR and NFC wristbands.'),project+'pulseras-emergencia/'],
 ];
 const games=[
@@ -52,11 +52,14 @@ const systems=(en?englishProjects.map(p=>({...p,href:project+p.slug+'/'})):proje
 <section class="band wrap" id="web">
   <h2>{t('Desarrollo web','Web development')}</h2>
   <div class="web-samples">
-    {pages.map(([src,title,description,href])=><a href={href}>
-      <div><img src={'/images/'+src+'.webp'} loading="lazy" alt="" width="960" height="540"/></div>
-      <h3>{title} <Icon name="arrow"/></h3>
-      <p>{description}</p>
-    </a>)}
+    {pages.map(([src,title,description,href])=>{
+      const external = href.startsWith('http');
+      return <a href={href} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined}>
+        <div><img src={'/images/'+src+'.webp'} loading="lazy" alt="" width="960" height="540"/></div>
+        <h3>{title} <Icon name="arrow"/></h3>
+        <p>{description}</p>
+      </a>;
+    })}
   </div>
 </section>
 <section class="band wrap games" id="juegos">

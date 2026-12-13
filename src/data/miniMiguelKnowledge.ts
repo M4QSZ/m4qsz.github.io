@@ -243,6 +243,7 @@ const ENTRIES: KnowledgeEntry[] = [
     es: {
       text: 'En desarrollo web creó la tienda Alma (Next.js, React, TypeScript, Supabase, Fuse.js), el sitio profesional de SET Ingeniería (Astro + Tailwind con casa interactiva y calculadora de BTU), la plataforma QR/NFC MedPulse SOS, el sitio bilingüe de Cockpit Suite y este portafolio en Astro.',
       links: [
+        { label: 'SET Ingeniería ↗', href: 'https://set-ingenieria.vercel.app/', external: true },
         { label: 'Alma (Next.js)', href: '/proyectos/comercio-nextjs/' },
         { label: 'MedPulse SOS', href: '/proyectos/pulseras-emergencia/' },
       ],
@@ -251,6 +252,7 @@ const ENTRIES: KnowledgeEntry[] = [
     en: {
       text: 'On the web side he built Alma (Next.js, React, TypeScript, Supabase, Fuse.js e-commerce), SET Ingeniería (Astro + Tailwind with an interactive house view and BTU calculator), MedPulse SOS (QR/NFC emergency wristband platform), the bilingual Cockpit Suite site, and this Astro portfolio.',
       links: [
+        { label: 'SET Ingeniería ↗', href: 'https://set-ingenieria.vercel.app/', external: true },
         { label: 'Alma (Next.js)', href: '/en/projects/comercio-nextjs/' },
         { label: 'MedPulse SOS', href: '/en/projects/pulseras-emergencia/' },
       ],
