@@ -298,40 +298,81 @@ for (let r = 0; r < kbRows.length; r++) {
   }
 }
 
-// --- 4. Sleek Molded 2.5D Ergonomic Wireless Mouse (Catmull-Rom smooth silhouette + soft shading) ---
-const M_U0 = 124;
-const M_V0 = 7;
-const M_YAW = PAD_YAW - 4;
+// Andrew's monotone chain 2D convex hull: computes the exact outer silhouette of a projected 3D shell
+// with zero V-notches, zero self-intersections, and exact pinhole-perspective proportions.
+function convexHull(points: P2[]): P2[] {
+  const pts = [...points].sort((a, b) => (a[0] !== b[0] ? a[0] - b[0] : a[1] - b[1]));
+  if (pts.length <= 3) return pts;
+  const cross = (o: P2, a: P2, b: P2) =>
+    (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower: P2[] = [];
+  for (const p of pts) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) {
+      lower.pop();
+    }
+    lower.push(p);
+  }
+  const upper: P2[] = [];
+  for (let i = pts.length - 1; i >= 0; i--) {
+    const p = pts[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) {
+      upper.pop();
+    }
+    upper.push(p);
+  }
+  upper.pop();
+  lower.pop();
+  return lower.concat(upper);
+}
+
+// --- 4. Sculpted 3D Ergonomic Wireless Mouse (exact convex-hull silhouette, crisp split click deck & coral scroll wheel) ---
+const M_U0 = 126;
+const M_V0 = 5;
+const M_YAW = 12; // Natural ergonomic right-hand angle toward monitor, revealing sleek 3/4 click deck & thumb flank
 const [M_WX, , M_WZ] = padToWorld(M_U0, 0, M_V0);
 const mouseToWorld = frame(M_WX, M_WZ, M_YAW).toWorld;
 
-const M_LEN = 104;
-const M_HALF_W = 28.5;
-const M_PEAK_H = 23;
+const M_LEN = 116;
+const M_HALF_W = 27.5;
+const M_PEAK_H = 22.5;
+const M_WAIST_H = 8.2;
 
 function mouseSpan(t: number): [number, number] {
-  const env = Math.pow(Math.max(0, 1 - t * t), 0.54);
-  const thumbTuck = 1 - 0.1 * Math.exp(-Math.pow((t + 0.06) / 0.34, 2));
-  const rearFlare = 1 + 0.08 * Math.exp(-Math.pow((t - 0.35) / 0.45, 2));
-  const leftW = M_HALF_W * env * thumbTuck * rearFlare;
-  const rightW = M_HALF_W * env * (1 + 0.05 * Math.exp(-Math.pow((t - 0.28) / 0.48, 2)));
+  // Asymmetric ergonomic profile: sleek tapered click nose (-1), gentle thumb waist, rounded palm rear (+0.4)
+  const env = Math.pow(Math.max(0, 1 - t * t), 0.52);
+  const frontTaper = 1 - 0.1 * Math.exp(-Math.pow((t + 0.78) / 0.38, 2));
+  const thumbScoop = 1 - 0.09 * Math.exp(-Math.pow((t + 0.05) / 0.34, 2));
+  const palmFlare = 1 + 0.08 * Math.exp(-Math.pow((t - 0.38) / 0.45, 2));
+  const leftW = M_HALF_W * env * frontTaper * thumbScoop * palmFlare;
+  const rightW = M_HALF_W * env * frontTaper * (1 + 0.06 * Math.exp(-Math.pow((t - 0.3) / 0.46, 2)));
   return [-leftW, rightW];
 }
 
 function mouseArch(t: number): number {
-  const s = (t + 1) / 2;
-  const dome = Math.pow(Math.max(0, s), 0.76) * Math.pow(Math.max(0, 1 - s), 0.56);
-  const norm = Math.pow(0.576, 0.76) * Math.pow(0.424, 0.56);
-  return 4 + (M_PEAK_H - 4) * (dome / norm);
+  // Smooth low-profile ergonomic arch so front paddles, split & scroll wheel stay cleanly visible in 3/4 view
+  const s = Math.max(0, Math.min(1, (t + 1) / 2));
+  const dome = Math.pow(s, 0.74) * Math.pow(1 - s, 0.68);
+  const peakS = 0.74 / (0.74 + 0.68);
+  const norm = Math.pow(peakS, 0.74) * Math.pow(1 - peakS, 0.68);
+  const edgeH = 6.8 * (1 - s) + 4.2 * s;
+  return edgeH + (M_PEAK_H - edgeH) * (dome / norm);
+}
+
+function mouseWaistY(t: number): number {
+  const s = Math.max(0, Math.min(1, (t + 1) / 2));
+  const thumbDip = -1.2 * Math.exp(-Math.pow((t + 0.04) / 0.36, 2));
+  return PAD_H + M_WAIST_H * (0.62 + 0.44 * Math.sin(s * Math.PI)) + thumbDip;
 }
 
 function mouseShellPoint(uNorm: number, t: number, yBoost = 0): P2 {
   const [lW, rW] = mouseSpan(t);
   const u = uNorm < 0 ? -uNorm * lW : uNorm * rW;
   const v = t * (M_LEN / 2);
-  const cross = Math.pow(Math.max(0, Math.cos((uNorm * Math.PI) / 2)), 0.5);
+  const cross = Math.pow(Math.max(0, Math.cos((uNorm * Math.PI) / 2)), 0.54);
   const tilt = 1 - 0.08 * uNorm;
-  const h = PAD_H + 3.2 + (mouseArch(t) - 3.2) * cross * tilt + yBoost;
+  const baseH = mouseWaistY(t) - PAD_H;
+  const peak = mouseArch(t);
+  const h = PAD_H + baseH + Math.max(0, peak - baseH) * cross * tilt + yBoost;
   return proj(...mouseToWorld(u, h, v));
 }
 
@@ -342,93 +383,136 @@ function mouseBasePoint(side: 'L' | 'R', t: number, y = PAD_H, scale = 1, du = 0
   return proj(...mouseToWorld(u, y, v));
 }
 
-// Compute smooth true outer silhouette envelope (preserves subtle thumb tuck & eliminates polygonal facets).
-const sliceTs = [-0.94, -0.82, -0.66, -0.46, -0.24, -0.02, 0.2, 0.42, 0.64, 0.82, 0.94];
-const leftProfile: P2[] = [];
-const rightProfile: P2[] = [];
-for (const t of sliceTs) {
-  const row: P2[] = [
-    mouseBasePoint('L', t, PAD_H + 0.7, 0.99),
-    mouseBasePoint('R', t, PAD_H + 0.7, 0.99),
-  ];
-  for (let j = -10; j <= 10; j++) row.push(mouseShellPoint(j / 10, t));
-  let bestL = row[0];
-  let bestR = row[0];
-  for (const p of row) {
-    if (p[0] < bestL[0]) bestL = p;
-    if (p[0] > bestR[0]) bestR = p;
+// High-resolution 3D surface cloud -> exact sub-pixel-smooth 2D convex outer silhouette
+const cloud: P2[] = [];
+for (let ti = 0; ti <= 56; ti++) {
+  const t = -0.995 + (1.99 * ti) / 56;
+  cloud.push(
+    mouseBasePoint('L', t, PAD_H + 0.5, 0.96),
+    mouseBasePoint('R', t, PAD_H + 0.5, 0.96),
+    mouseBasePoint('L', t, mouseWaistY(t), 1.0),
+    mouseBasePoint('R', t, mouseWaistY(t), 1.0)
+  );
+  for (let ui = -18; ui <= 18; ui++) {
+    cloud.push(mouseShellPoint(ui / 18, t));
   }
-  leftProfile.push(bestL);
-  rightProfile.push(bestR);
 }
-const noseTip = mouseShellPoint(0, -1, -0.4);
-const rearTip = mouseBasePoint('R', 1, PAD_H + 1.2, 0.99);
-const mouseBodyPath = smoothClosed([
-  noseTip,
-  ...rightProfile,
-  rearTip,
-  ...[...leftProfile].reverse(),
-]);
+const mouseBodyPath = poly(convexHull(cloud));
 
-const shadowTs = Array.from({ length: 17 }, (_, i) => -1 + (2 * i) / 16);
+// Crisp grounded ambient & tight contact shadows
+const shadowTs = Array.from({ length: 21 }, (_, i) => -0.98 + (1.96 * i) / 20);
 const mouseAmbientShadow = smoothClosed([
-  ...shadowTs.map((t) => mouseBasePoint('R', t, PAD_H + 0.1, 1.22, 11, 8)),
-  ...[...shadowTs].reverse().map((t) => mouseBasePoint('L', t, PAD_H + 0.1, 1.14, 3, 6)),
+  ...shadowTs.map((t) => mouseBasePoint('R', t, PAD_H + 0.1, 1.18, 8, 6)),
+  ...[...shadowTs].reverse().map((t) => mouseBasePoint('L', t, PAD_H + 0.1, 1.08, 2, 4)),
 ]);
 const mouseContactShadow = smoothClosed([
-  ...shadowTs.map((t) => mouseBasePoint('R', t, PAD_H + 0.2, 1.06, 3, 3)),
-  ...[...shadowTs].reverse().map((t) => mouseBasePoint('L', t, PAD_H + 0.2, 1.03, 1, 2)),
+  ...shadowTs.map((t) => mouseBasePoint('R', t, PAD_H + 0.2, 1.04, 2.5, 2.5)),
+  ...[...shadowTs].reverse().map((t) => mouseBasePoint('L', t, PAD_H + 0.2, 1.01, 0.5, 1.5)),
 ]);
-const mouseLowerSkirt = poly([
-  ...shadowTs.map((t) => mouseBasePoint('L', t, PAD_H + 4.4, 0.99)),
-  ...[...shadowTs].reverse().map((t) => mouseBasePoint('L', t, PAD_H - 1.5, 1.06)),
+
+// Clean matte lower chassis / rubberized left thumb-grip flank (clipped cleanly by mouseBodyPath)
+const flankTs = [-0.96, -0.78, -0.56, -0.32, -0.06, 0.2, 0.44, 0.68, 0.86, 0.98];
+const mouseLeftSkirt = poly([
+  ...flankTs.map((t) => mouseBasePoint('L', t, mouseWaistY(t), 1.02)),
+  ...[...flankTs].reverse().map((t) => mouseBasePoint('L', t, PAD_H - 6, 1.15)),
 ]);
-const mouseRightShadow = smoothClosed([
-  ...[-0.86, -0.5, -0.1, 0.3, 0.7, 0.94].map((t) => mouseShellPoint(0.46, t)),
-  ...[0.94, 0.7, 0.3, -0.1, -0.5, -0.86].map((t) => mouseBasePoint('R', t, PAD_H - 1, 1.1)),
+const mouseSkirtBottomRim = linePath(
+  [-0.74, -0.48, -0.2, 0.08, 0.36, 0.62, 0.84].map((t) =>
+    mouseBasePoint('L', t, PAD_H + 1.4, 0.97)
+  )
+);
+const mouseWaistLine = linePath(
+  flankTs.map((t) => mouseBasePoint('L', t, mouseWaistY(t) + 0.25, 1.0))
+);
+
+// Clean separated Left & Right click paddles (clipped cleanly by outer silhouette -> zero stray edges)
+const paddleSeamT = (u: number) => 0.08 - 0.05 * u * u;
+const leftSeamPts: P2[] = [-0.01, -0.22, -0.45, -0.7, -0.96].map((u) =>
+  mouseShellPoint(u, paddleSeamT(u), 0.15)
+);
+const rightSeamPts: P2[] = [0.01, 0.22, 0.45, 0.7, 0.96].map((u) =>
+  mouseShellPoint(u, paddleSeamT(u), 0.15)
+);
+const leftPaddlePath = poly([
+  ...leftSeamPts,
+  mouseBasePoint('L', paddleSeamT(-1), mouseWaistY(paddleSeamT(-1)) - 2, 1.4),
+  mouseBasePoint('L', -1.08, mouseArch(-0.6) + 12, 1.4),
+  mouseShellPoint(0, -1.05, 12),
+  ...[-0.95, -0.72, -0.46, -0.2, 0.08].map((t) => mouseShellPoint(-0.01, t, 0.15)),
 ]);
-const mouseSheen = smoothClosed([
-  ...[-0.78, -0.46, -0.1, 0.26, 0.58].map((t) => mouseShellPoint(-0.56, t, 0.5)),
-  ...[0.58, 0.26, -0.1, -0.46, -0.78].map((t) => mouseShellPoint(0.14, t, 0.5)),
+const rightPaddlePath = poly([
+  ...rightSeamPts,
+  mouseBasePoint('R', paddleSeamT(1), mouseWaistY(paddleSeamT(1)) - 2, 1.4),
+  mouseBasePoint('R', -1.08, mouseArch(-0.6) + 12, 1.4),
+  mouseShellPoint(0, -1.05, 12),
+  ...[-0.95, -0.72, -0.46, -0.2, 0.08].map((t) => mouseShellPoint(0.01, t, 0.15)),
 ]);
-const sideBtn1 = poly([
-  mouseShellPoint(-0.86, -0.15, 0.2),
-  mouseShellPoint(-0.86, 0.04, 0.2),
-  mouseShellPoint(-0.96, 0.04, -2.4),
-  mouseShellPoint(-0.96, -0.15, -2.4),
-]);
-const sideBtn2 = poly([
-  mouseShellPoint(-0.86, 0.09, 0.2),
-  mouseShellPoint(-0.86, 0.27, 0.2),
-  mouseShellPoint(-0.96, 0.27, -2.4),
-  mouseShellPoint(-0.96, 0.09, -2.4),
-]);
+const buttonSeam = linePath(
+  [-0.97, -0.72, -0.46, -0.2, 0, 0.2, 0.46, 0.72, 0.97].map((u) =>
+    mouseShellPoint(u, paddleSeamT(u), 0.3)
+  )
+);
+const buttonSeamBevel = linePath(
+  [-0.86, -0.56, -0.24, 0.1, 0.46, 0.8].map((u) =>
+    mouseShellPoint(u, paddleSeamT(u) + 0.035, 0.4)
+  )
+);
 const buttonSplit = linePath(
-  [-0.95, -0.82, -0.68, -0.4, -0.22].map((t) => mouseShellPoint(0, t, 0.35))
+  [-0.98, -0.82, -0.58, -0.14, 0.08].map((t) => mouseShellPoint(0, t, 0.35))
 );
 const buttonSplitHighlight = linePath(
-  [-0.92, -0.78, -0.68].map((t) => mouseShellPoint(-0.06, t, 0.45))
+  [-0.88, -0.72, -0.58].map((t) => mouseShellPoint(-0.09, t, 0.45))
 );
-const buttonSeam = linePath(
-  [-0.82, -0.54, -0.26, 0, 0.26, 0.54, 0.82].map((u) => mouseShellPoint(u, -0.2 - 0.03 * u * u, 0.25))
-);
-// Realistic low-profile recessed scroll wheel.
+// Silky tapered specular highlight ribbon hugging the curved upper-left ergonomic shoulder
+const mouseRidgeHighlight = smoothClosed([
+  ...[-0.58, -0.28, 0.04, 0.36, 0.64].map((t) => mouseShellPoint(-0.66, t, 0.3)),
+  ...[0.64, 0.36, 0.04, -0.28, -0.58].map((t) => mouseShellPoint(-0.34, t, 0.35)),
+]);
+
+// Flush-protruding precision 3D scroll wheel nestled cleanly in recessed dark trough (coral metallic ring)
 const wheelWell = smoothClosed([
-  mouseShellPoint(-0.07, -0.66, 0.35),
-  mouseShellPoint(0.07, -0.66, 0.35),
-  mouseShellPoint(0.07, -0.44, 0.35),
-  mouseShellPoint(-0.07, -0.44, 0.35),
+  mouseShellPoint(-0.145, -0.58, 0.25),
+  mouseShellPoint(0.145, -0.58, 0.25),
+  mouseShellPoint(0.145, -0.16, 0.25),
+  mouseShellPoint(-0.145, -0.16, 0.25),
 ]);
-const wheelBody = smoothClosed([
-  mouseShellPoint(-0.045, -0.63, 1.8),
-  mouseShellPoint(0.045, -0.63, 1.8),
-  mouseShellPoint(0.045, -0.47, 2.2),
-  mouseShellPoint(-0.045, -0.47, 2.2),
+const wheelSideRing = smoothClosed([
+  mouseShellPoint(-0.105, -0.52, 0.35),
+  mouseShellPoint(-0.105, -0.44, 1.75),
+  mouseShellPoint(-0.105, -0.28, 1.9),
+  mouseShellPoint(-0.105, -0.21, 0.5),
 ]);
-const wheelGrooves = [-0.6, -0.55, -0.5].map((t) =>
-  linePath([mouseShellPoint(-0.04, t, 2.0), mouseShellPoint(0.04, t, 2.0)])
-);
-const dpiLed = mouseShellPoint(0, -0.32, 0.4);
+const wheelTopTire = smoothClosed([
+  mouseShellPoint(-0.085, -0.52, 0.8),
+  mouseShellPoint(0.085, -0.52, 0.8),
+  mouseShellPoint(0.085, -0.37, 1.9),
+  mouseShellPoint(0.085, -0.22, 0.9),
+  mouseShellPoint(-0.085, -0.22, 0.9),
+  mouseShellPoint(-0.085, -0.37, 1.9),
+]);
+const wheelGrooves = [-0.46, -0.39, -0.32, -0.26].map((t, i) => {
+  const lift = i === 1 || i === 2 ? 1.8 : 1.3;
+  return linePath([mouseShellPoint(-0.07, t, lift), mouseShellPoint(0.07, t, lift)]);
+});
+const dpiLed = mouseShellPoint(0, -0.03, 0.4);
+
+// Slim, low-profile ergonomic forward/back thumb buttons tucked neatly behind the button seam along the left flank
+const sideBtn1 = smoothClosed([
+  mouseBasePoint('L', 0.06, mouseWaistY(0.06) + 2.5, 0.97),
+  mouseBasePoint('L', 0.27, mouseWaistY(0.27) + 2.5, 0.97),
+  mouseBasePoint('L', 0.27, mouseWaistY(0.27) + 0.3, 0.99),
+  mouseBasePoint('L', 0.06, mouseWaistY(0.06) + 0.3, 0.99),
+]);
+const sideBtn2 = smoothClosed([
+  mouseBasePoint('L', 0.33, mouseWaistY(0.33) + 2.4, 0.97),
+  mouseBasePoint('L', 0.54, mouseWaistY(0.54) + 2.3, 0.97),
+  mouseBasePoint('L', 0.54, mouseWaistY(0.54) + 0.2, 0.99),
+  mouseBasePoint('L', 0.33, mouseWaistY(0.33) + 0.2, 0.99),
+]);
+
+// Crisp dual monitor cables (solid dark matte routing cleanly over back desk edge & behind plant)
+const cableLeftPath = 'M1254 584C1243 650 1218 679 1158 679C1096 679 1038 672 982 654';
+const cableRightPath = 'M1311 572C1299 655 1319 685 1365 685C1428 685 1488 674 1564 657';
 
 // --- 5. Foreground-Right Layered 2.5D Potted Plant (horizon y=460 cylinder perspective) ---
 const POT_CX = 1568;
@@ -570,11 +654,12 @@ const command = 'cargo run';
         <stop offset=".75" stop-color="#11132b" />
         <stop offset=".98" stop-color="#484480" />
       </linearGradient>
-      <linearGradient id="wb-cable-fade" x1="0" y1="0" x2="1" y2="0">
-        <stop stop-color="#131328" />
-        <stop offset=".78" stop-color="#131328" />
-        <stop offset="1" stop-color="#131328" stop-opacity="0" />
-      </linearGradient>
+      <clipPath id="wb-cable-clip">
+        <path d="M-800 660H1180V540H1410V660H2400V1240H-800Z" />
+      </clipPath>
+      <clipPath id="wb-cable-shadow-clip">
+        <rect x="-800" y="661" width="3200" height="580" />
+      </clipPath>
       <linearGradient id="wb-stand-base" x1="0" y1="0" x2="1" y2="1">
         <stop stop-color="#7167b0" />
         <stop offset=".45" stop-color="#363163" />
@@ -590,20 +675,41 @@ const command = 'cargo run';
         <stop offset=".5" stop-color="#26254f" />
         <stop offset="1" stop-color="#161736" />
       </linearGradient>
-      <linearGradient id="wb-mouse-body" x1=".12" y1=".08" x2=".88" y2=".92">
-        <stop stop-color="#968ee3" />
-        <stop offset=".24" stop-color="#534f94" />
-        <stop offset=".6" stop-color="#292854" />
-        <stop offset="1" stop-color="#13142f" />
+      <linearGradient id="wb-mouse-body" x1=".08" y1=".04" x2=".92" y2=".92">
+        <stop stop-color="#968ee8" />
+        <stop offset=".26" stop-color="#5c57a3" />
+        <stop offset=".62" stop-color="#2c2b5c" />
+        <stop offset="1" stop-color="#141533" />
+      </linearGradient>
+      <linearGradient id="wb-mouse-paddle-l" x1="0" y1="0" x2="1" y2="1">
+        <stop stop-color="#d4ceff" stop-opacity=".28" />
+        <stop offset=".65" stop-color="#9890eb" stop-opacity=".12" />
+        <stop offset="1" stop-color="#6b64b8" stop-opacity="0" />
+      </linearGradient>
+      <linearGradient id="wb-mouse-paddle-r" x1="0" y1="0" x2="1" y2="1">
+        <stop stop-color="#141536" stop-opacity=".18" />
+        <stop offset=".65" stop-color="#0d0e29" stop-opacity=".42" />
+        <stop offset="1" stop-color="#090a1f" stop-opacity=".58" />
+      </linearGradient>
+      <linearGradient id="wb-mouse-skirt" x1="0" y1="0" x2="0" y2="1">
+        <stop stop-color="#212047" />
+        <stop offset="1" stop-color="#0f1028" />
       </linearGradient>
       <linearGradient id="wb-mouse-sheen" x1="0" y1="0" x2=".9" y2="1">
-        <stop stop-color="#e3dfff" stop-opacity=".34" />
-        <stop offset=".6" stop-color="#a49cf0" stop-opacity=".1" />
-        <stop offset="1" stop-color="#7c73d6" stop-opacity="0" />
+        <stop stop-color="#efeaff" stop-opacity=".28" />
+        <stop offset=".55" stop-color="#bdb6ff" stop-opacity=".1" />
+        <stop offset="1" stop-color="#8b83e0" stop-opacity="0" />
       </linearGradient>
-      <filter id="wb-mouse-blur" x="-15%" y="-15%" width="130%" height="130%">
-        <feGaussianBlur stdDeviation="3.2" />
-      </filter>
+      <linearGradient id="wb-mouse-rim" x1="0" y1="0" x2="1" y2="1">
+        <stop stop-color="#d0caff" stop-opacity=".88" />
+        <stop offset=".48" stop-color="#8b83d6" stop-opacity=".62" />
+        <stop offset="1" stop-color="#3c386e" stop-opacity=".75" />
+      </linearGradient>
+      <linearGradient id="wb-wheel-ring" x1="0" y1="0" x2="0" y2="1">
+        <stop stop-color="#ffb099" />
+        <stop offset=".55" stop-color="#f2836d" />
+        <stop offset="1" stop-color="#a64742" />
+      </linearGradient>
       <clipPath id="wb-mouse-clip">
         <path d={mouseBodyPath} />
       </clipPath>
@@ -716,8 +822,17 @@ const command = 'cargo run';
     <g class="cool">
       <ellipse class="reflection" cx="1263" cy="716" rx="430" ry="106" fill="url(#indigo)" />
 
-      <!-- Monitor stand (exact shared horizon perspective) & seamlessly tucked rear cable -->
-      <path d="M1298 606C1302 652 1318 672 1354 671C1390 670 1418 665 1446 661" stroke="url(#wb-cable-fade)" stroke-width="4.5" fill="none" stroke-linecap="round" />
+      <!-- Monitor stand (exact shared horizon perspective) & continuous rear display/power cables -->
+      <g clip-path="url(#wb-cable-shadow-clip)" fill="none" stroke="#080717" stroke-width="8.5" opacity=".46">
+        <path d={cableLeftPath} transform="translate(0 2.6)" />
+        <path d={cableRightPath} transform="translate(0 2.6)" />
+      </g>
+      <g clip-path="url(#wb-cable-clip)" fill="none">
+        <path d={cableLeftPath} stroke="#131227" stroke-width="5.8" />
+        <path d={cableRightPath} stroke="#131227" stroke-width="5.8" />
+        <path d={cableLeftPath} stroke="#6960a8" stroke-width="1.25" opacity=".52" transform="translate(0 -1.4)" />
+        <path d={cableRightPath} stroke="#6960a8" stroke-width="1.25" opacity=".52" transform="translate(0 -1.4)" />
+      </g>
       <path d={standShadow} fill="#0a081b" opacity=".58" />
       <path d={standBaseBot} fill="#10112d" />
       <path d={standBaseTop} fill="url(#wb-stand-base)" stroke="#9b93e8" stroke-width="1.4" stroke-linejoin="round" />
@@ -750,26 +865,32 @@ const command = 'cargo run';
           </g>
         ))}
 
-        <!-- Molded 2.5D ergonomic wireless mouse -->
+        <!-- Sculpted 3D ergonomic wireless mouse -->
         <g class="mouse">
-          <path d={mouseAmbientShadow} fill="#070716" opacity=".48" />
-          <path d={mouseContactShadow} fill="#060614" opacity=".86" />
+          <path d={mouseAmbientShadow} fill="#070716" opacity=".52" />
+          <path d={mouseContactShadow} fill="#050512" opacity=".88" />
           <path d={mouseBodyPath} fill="url(#wb-mouse-body)" />
           <g clip-path="url(#wb-mouse-clip)">
-            <path d={mouseRightShadow} fill="#0c0d24" opacity=".52" filter="url(#wb-mouse-blur)" />
-            <path d={mouseLowerSkirt} fill="#101129" opacity=".78" filter="url(#wb-mouse-blur)" />
-            <path d={mouseSheen} fill="url(#wb-mouse-sheen)" filter="url(#wb-mouse-blur)" />
-            <path d={sideBtn1} fill="#39366e" stroke="#948de0" stroke-width=".7" stroke-opacity=".72" />
-            <path d={sideBtn2} fill="#39366e" stroke="#948de0" stroke-width=".7" stroke-opacity=".72" />
-            <path d={buttonSeam} fill="none" stroke="#141530" stroke-width="1" stroke-linecap="round" opacity=".62" />
-            <path d={buttonSplit} fill="none" stroke="#11122a" stroke-width="1.4" stroke-linecap="round" />
-            <path d={buttonSplitHighlight} fill="none" stroke="#c2bcff" stroke-width=".75" stroke-linecap="round" opacity=".42" />
-            <path d={wheelWell} fill="#0b0c22" stroke="#4d4785" stroke-width=".7" />
-            <path d={wheelBody} fill="#5e5999" stroke="#bab3ff" stroke-width=".75" />
-            {wheelGrooves.map((d) => <path d={d} stroke="#1a1938" stroke-width=".75" stroke-linecap="round" />)}
-            <circle cx={r1(dpiLed[0])} cy={r1(dpiLed[1])} r="1.4" fill="#ff967e" />
+            <path d={leftPaddlePath} fill="url(#wb-mouse-paddle-l)" />
+            <path d={rightPaddlePath} fill="url(#wb-mouse-paddle-r)" />
+            <path d={mouseRidgeHighlight} fill="url(#wb-mouse-sheen)" />
+            <path d={mouseLeftSkirt} fill="url(#wb-mouse-skirt)" />
+            <path d={mouseWaistLine} fill="none" stroke="#0c0d22" stroke-width="1.2" opacity=".76" />
+            <path d={mouseSkirtBottomRim} fill="none" stroke="#6c65b0" stroke-width="1" stroke-linecap="round" opacity=".58" />
+            <path d={sideBtn1} fill="#3c3873" stroke="#a69feb" stroke-width=".6" stroke-opacity=".85" />
+            <path d={sideBtn2} fill="#363269" stroke="#9992de" stroke-width=".6" stroke-opacity=".82" />
+            <path d={buttonSeam} fill="none" stroke="#101129" stroke-width="1.2" stroke-linecap="round" opacity=".8" />
+            <path d={buttonSeamBevel} fill="none" stroke="#d4ceff" stroke-width=".7" stroke-linecap="round" opacity=".36" />
+            <path d={buttonSplit} fill="none" stroke="#0c0d24" stroke-width="1.6" stroke-linecap="round" />
+            <path d={buttonSplitHighlight} fill="none" stroke="#e0dbff" stroke-width=".8" stroke-linecap="round" opacity=".52" />
+            <path d={wheelWell} fill="#08091c" stroke="#5b5599" stroke-width=".75" />
+            <circle cx={r1(dpiLed[0])} cy={r1(dpiLed[1])} r="1.35" fill="#ff967c" />
           </g>
-          <path d={mouseBodyPath} fill="none" stroke="#9c94e3" stroke-width="1.05" stroke-opacity=".62" />
+          <path d={mouseBodyPath} fill="none" stroke="url(#wb-mouse-rim)" stroke-width="1.25" stroke-linejoin="round" />
+          <!-- Flush-protruding 3D scroll wheel nestled in recessed trough -->
+          <path d={wheelSideRing} fill="url(#wb-wheel-ring)" />
+          <path d={wheelTopTire} fill="#6e68ba" stroke="#dbd6ff" stroke-width=".8" />
+          {wheelGrooves.map((d) => <path d={d} stroke="#161634" stroke-width=".85" stroke-linecap="round" />)}
         </g>
       </g>
 
@@ -839,50 +960,180 @@ const command = 'cargo run';
     </g>
   </svg>
 
-  <!-- Dramatic -24deg perspective monitor -->
+  <!-- Dramatic -24deg perspective monitor (exact original perspective & placement, upgraded studio display & IDE) -->
   <svg class="monitor" viewBox="0 0 420 266">
     <defs>
-      <linearGradient id="lcd" x2=".92" y2="1">
-        <stop stop-color="#282b5e" />
-        <stop offset=".55" stop-color="#161932" />
-        <stop offset="1" stop-color="#292450" />
+      <linearGradient id="mon-bezel" x1="0" y1="0" x2=".95" y2="1">
+        <stop stop-color="#191a34" />
+        <stop offset=".45" stop-color="#0d0e20" />
+        <stop offset=".85" stop-color="#090a19" />
+        <stop offset="1" stop-color="#15162d" />
       </linearGradient>
-      <linearGradient id="wb-glass" x1="0" y1="0" x2=".85" y2=".9">
-        <stop stop-color="#ffffff" stop-opacity=".08" />
-        <stop offset=".36" stop-color="#c9c2ff" stop-opacity=".02" />
-        <stop offset=".42" stop-color="#ffffff" stop-opacity="0" />
+      <linearGradient id="mon-bezel-stroke" x1="0" y1="0" x2="1" y2="1">
+        <stop stop-color="#d4b5e8" />
+        <stop offset=".35" stop-color="#9f94e3" />
+        <stop offset=".78" stop-color="#6961a6" />
+        <stop offset="1" stop-color="#4e4880" />
       </linearGradient>
+      <linearGradient id="lcd" x1="0" y1="0" x2=".95" y2="1">
+        <stop stop-color="#1d2047" />
+        <stop offset=".5" stop-color="#131630" />
+        <stop offset="1" stop-color="#1b193d" />
+      </linearGradient>
+      <radialGradient id="mon-code-glow" cx=".38" cy=".42" r=".55">
+        <stop stop-color="#6e65f0" stop-opacity=".18" />
+        <stop offset=".6" stop-color="#4843b5" stop-opacity=".06" />
+        <stop offset="1" stop-color="#131630" stop-opacity="0" />
+      </radialGradient>
+      <radialGradient id="mon-term-glow" cx=".26" cy=".9" r=".42">
+        <stop stop-color="#6ce0c3" stop-opacity=".11" />
+        <stop offset="1" stop-color="#0b0d20" stop-opacity="0" />
+      </radialGradient>
+      <linearGradient id="mon-tab-glow" x1="0" y1="0" x2="0" y2="1">
+        <stop stop-color="#be9aff" stop-opacity=".22" />
+        <stop offset="1" stop-color="#be9aff" stop-opacity="0" />
+      </linearGradient>
+      <linearGradient id="mon-status" x1="0" y1="0" x2="1" y2="0">
+        <stop stop-color="#6959cc" />
+        <stop offset=".55" stop-color="#5345ad" />
+        <stop offset="1" stop-color="#433894" />
+      </linearGradient>
+      <linearGradient id="wb-glass" x1="0" y1="0" x2=".9" y2="1">
+        <stop stop-color="#ffffff" stop-opacity=".1" />
+        <stop offset=".32" stop-color="#d4ceff" stop-opacity=".03" />
+        <stop offset=".44" stop-color="#ffffff" stop-opacity="0" />
+      </linearGradient>
+      <linearGradient id="mon-lamp-rim" x1="0" y1="0" x2="0" y2="1">
+        <stop stop-color="#ffbf94" stop-opacity="0" />
+        <stop offset=".35" stop-color="#ffbf94" stop-opacity=".42" />
+        <stop offset=".75" stop-color="#f79f9c" stop-opacity=".24" />
+        <stop offset="1" stop-color="#ffbf94" stop-opacity="0" />
+      </linearGradient>
+      <clipPath id="mon-screen-clip">
+        <rect x="11" y="11" width="398" height="232" rx="4" />
+      </clipPath>
     </defs>
-    <rect x="1" y="1" width="418" height="264" rx="10" fill="#0b0c1c" stroke="#9689d4" stroke-width="2" />
-    <rect x="11" y="11" width="398" height="232" rx="4" fill="url(#lcd)" />
-    <path d="M11 37H409M50 37v162M11 199H409" stroke="#565480" />
-    <circle cx="24" cy="24" r="3.6" fill="#ff9283" />
-    <circle cx="37" cy="24" r="3.6" fill="#ffcf86" />
-    <circle cx="50" cy="24" r="3.6" fill="#79dcca" />
-    <path d="M78 37h82" stroke="#be9aff" stroke-width="2" />
-    <g fill="#ccc2ff" font-family="Consolas,monospace" font-size="12">
-      <text x="89" y="28">main.rs</text>
-      <text x="179" y="28" opacity=".6">Cargo.toml</text>
-      <text x="353" y="28">M4QSZ</text>
-      {Array.from({ length: 7 }, (_, i) => <text x="27" y={62 + i * 20} opacity=".6">{i + 1}</text>)}
+
+    <!-- Anodized chassis bezel + recessed inner cavity -->
+    <rect x="1" y="1" width="418" height="264" rx="10" fill="url(#mon-bezel)" stroke="url(#mon-bezel-stroke)" stroke-width="2" />
+    <path d="M2 52V214" stroke="url(#mon-lamp-rim)" stroke-width="1.6" stroke-linecap="round" />
+    <rect x="9.5" y="9.5" width="401" height="235" rx="5" fill="#060712" stroke="#363363" stroke-width=".9" stroke-opacity=".6" />
+
+    <!-- Backlit display surface -->
+    <g clip-path="url(#mon-screen-clip)">
+      <rect x="11" y="11" width="398" height="232" fill="url(#lcd)" />
+      <rect x="11" y="11" width="398" height="232" fill="url(#mon-code-glow)" />
+      <rect x="11" y="11" width="398" height="232" fill="url(#mon-term-glow)" />
+
+      <!-- Titlebar & editor tabs -->
+      <rect x="11" y="11" width="398" height="24" fill="#0d0f24" />
+      <rect x="68" y="11" width="94" height="24" fill="#171a38" />
+      <rect x="68" y="11" width="94" height="10" fill="url(#mon-tab-glow)" />
+      <path d="M68 12h94" stroke="#c3a4ff" stroke-width="2" />
+      <path d="M68 11v24M162 11v24M11 35H409" stroke="#32345e" stroke-width="1" />
+      <!-- Window traffic lights -->
+      <circle cx="24" cy="23" r="3.5" fill="#ff8f82" />
+      <circle cx="37" cy="23" r="3.5" fill="#ffd085" />
+      <circle cx="50" cy="23" r="3.5" fill="#7be0cb" />
+      <!-- Active / inactive tab icons & labels -->
+      <circle cx="80" cy="23" r="2.7" fill="#ff9b7a" />
+      <circle cx="174" cy="23" r="2.3" fill="#8f89bf" opacity=".65" />
+      <g font-family="'JetBrains Mono','Cascadia Code',Consolas,ui-monospace,monospace" font-size="11">
+        <text x="88" y="26.5" fill="#f0ebff">main.rs</text>
+        <text x="182" y="26.5" fill="#a8a1d6" opacity=".62">Cargo.toml</text>
+      </g>
+      <!-- Workspace badge -->
+      <rect x="342" y="15.5" width="59" height="15" rx="4" fill="#1b1f42" stroke="#47447d" stroke-width=".8" />
+      <circle cx="350" cy="23" r="2.2" fill="#7be3c8" />
+      <text x="356.5" y="26.3" fill="#dbd4ff" font-family="'JetBrains Mono','Cascadia Code',Consolas,ui-monospace,monospace" font-size="9.5" letter-spacing=".4">M4QSZ</text>
+
+      <!-- Breadcrumb bar -->
+      <rect x="11" y="35" width="398" height="14" fill="#12152e" opacity=".88" />
+      <path d="M11 49H409" stroke="#282b52" stroke-width=".9" />
+      <text x="20" y="45" fill="#928cc2" font-family="'JetBrains Mono','Cascadia Code',Consolas,ui-monospace,monospace" font-size="8.8">src  ›  <tspan fill="#cbc4f7">main.rs</tspan>  ›  <tspan fill="#85e0ff">main</tspan></text>
+
+      <!-- Gutter, git diff indicators, active line highlight & indent guides -->
+      <rect x="11" y="49" width="35" height="135" fill="#0f1229" opacity=".78" />
+      <path d="M46 49v135" stroke="#2a2d54" stroke-width=".9" />
+      <rect x="46" y="140.5" width="318" height="18" fill="#6d62eb" opacity=".15" />
+      <rect x="43" y="88" width="2.2" height="34" rx="1" fill="#7be0c8" opacity=".78" />
+      <rect x="43" y="142" width="2.2" height="15" rx="1" fill="#a68cff" opacity=".82" />
+      <path d="M77 69v88M99 88v36" stroke="#36396b" stroke-width=".8" opacity=".62" />
+
+      <!-- Line numbers -->
+      <g fill="#9e97cf" font-family="'JetBrains Mono','Cascadia Code',Consolas,ui-monospace,monospace" font-size="11">
+        {Array.from({ length: 7 }, (_, i) => (
+          <text x="24" y={64 + i * 18} opacity={i === 5 ? '1' : '.48'} fill={i === 5 ? '#e9e3ff' : '#9e97cf'}>{i + 1}</text>
+        ))}
+      </g>
+
+      <!-- Rust source code -->
+      <g font-family="'JetBrains Mono','Cascadia Code',Consolas,ui-monospace,monospace" font-size="14.5" fill="#f0eaff">
+        <text x="58" y="64"><tspan fill="#ff8ec9">fn </tspan><tspan fill="#7ee3ff">main</tspan><tspan fill="#b5aee8">{'() {'}</tspan></text>
+        <text x="77" y="82"><tspan fill="#ff8ec9">let </tspan>apps <tspan fill="#b5aee8">= [</tspan></text>
+        <text x="99" y="100" fill="#ffca8c">"Cockpit"<tspan fill="#b5aee8">, </tspan>"Cluster"<tspan fill="#b5aee8">,</tspan></text>
+        <text x="99" y="118" fill="#ffca8c">"Kepler"<tspan fill="#b5aee8">, </tspan>"Tess"</text>
+        <text x="77" y="136" fill="#b5aee8">];</text>
+        <text x="77" y="154"><tspan fill="#7ee3ff">println!</tspan><tspan fill="#b5aee8">{'("'}</tspan><tspan fill="#ffb699">{'{apps:?}'}</tspan><tspan fill="#b5aee8">{'");'}</tspan></text>
+        <text x="58" y="172" fill="#b5aee8">{'}'}</text>
+      </g>
+
+      <!-- Translucent code minimap & scrollbar on right edge -->
+      <rect x="366" y="49" width="43" height="135" fill="#0e1127" opacity=".5" />
+      <path d="M366 49v135" stroke="#26294f" stroke-width=".8" />
+      <rect x="369" y="54" width="32" height="58" rx="2" fill="#6b62d4" opacity=".1" />
+      <g opacity=".55" stroke-linecap="round" stroke-width="2">
+        <path d="M373 60h12" stroke="#ff8ec9" /><path d="M387 60h8" stroke="#7ee3ff" />
+        <path d="M376 66h18" stroke="#b5aee8" />
+        <path d="M379 72h16" stroke="#ffca8c" />
+        <path d="M379 78h14" stroke="#ffca8c" />
+        <path d="M376 84h8" stroke="#b5aee8" />
+        <path d="M376 90h11" stroke="#7ee3ff" /><path d="M389 90h9" stroke="#ffb699" />
+        <path d="M373 96h6" stroke="#b5aee8" />
+        <path d="M373 108h15" stroke="#6f6aa3" opacity=".55" />
+        <path d="M376 114h19" stroke="#6f6aa3" opacity=".45" />
+        <path d="M376 120h12" stroke="#6f6aa3" opacity=".4" />
+      </g>
+      <rect x="404" y="54" width="3" height="52" rx="1.5" fill="#7c73cc" opacity=".48" />
+
+      <!-- Integrated terminal pane -->
+      <rect x="11" y="184" width="398" height="46" fill="#0b0d20" />
+      <path d="M11 184H409" stroke="#423f78" stroke-width="1.1" />
+      <text x="20" y="196.5" fill="#d8d1ff" font-family="'JetBrains Mono','Cascadia Code',Consolas,ui-monospace,monospace" font-size="8.2" letter-spacing=".7">TERMINAL</text>
+      <path d="M19 199.5h42" stroke="#b89aff" stroke-width="1.4" />
+      <text x="72" y="196.5" fill="#7d78ab" font-family="'JetBrains Mono','Cascadia Code',Consolas,ui-monospace,monospace" font-size="8.2" letter-spacing=".7">OUTPUT</text>
+      <circle cx="386" cy="193.5" r="2.2" fill="#7be0c8" opacity=".8" />
+      <rect x="19" y="206" width="44" height="16" rx="3.5" fill="#152b38" stroke="#2d5f6b" stroke-width=".7" />
+      <g font-family="'JetBrains Mono','Cascadia Code',Consolas,ui-monospace,monospace" font-size="12.5" fill="#f0eaff">
+        <text x="24" y="218" fill="#82e8ca" font-size="11.2">~/dev</text>
+        <text x="68" y="218.5" fill="#b89aff">❯</text>
+        <svg x="84" y="201" width="88" height="25">
+          <text class="command" y="18" textLength="80" lengthAdjust="spacingAndGlyphs">{command}</text>
+        </svg>
+        <g class="typing">
+          <rect class="caret" x="167" y="207" width="8.5" height="14" rx="1.2" fill="#ffe2ad" />
+        </g>
+      </g>
+
+      <!-- Rich IDE status bar -->
+      <rect x="11" y="230" width="398" height="13" fill="url(#mon-status)" />
+      <g fill="#f3efff" font-family="'JetBrains Mono','Cascadia Code',Consolas,ui-monospace,monospace" font-size="8.4">
+        <circle cx="20" cy="236.5" r="2" fill="#82e8ca" />
+        <text x="26" y="239.3">main</text>
+        <text x="60" y="239.3" opacity=".85">✓ 0</text>
+        <text x="292" y="239.3" opacity=".85">Ln 6, Col 24</text>
+        <text x="372" y="239.3">Rust</text>
+      </g>
+
+      <!-- Subtle anti-glare diagonal glass reflection & inner recess vignette -->
+      <path d="M11 11H238L128 243H11Z" fill="url(#wb-glass)" />
+      <rect x="11" y="11" width="398" height="232" rx="4" fill="none" stroke="#060712" stroke-width="2.6" opacity=".42" />
     </g>
-    <g font-family="Consolas,monospace" font-size="16" fill="#ede4ff">
-      <text x="69" y="62"><tspan fill="#ff92cc">fn </tspan><tspan fill="#85e0ff">main</tspan>{'() {'}</text>
-      <text x="94" y="82"><tspan fill="#ff92cc">let </tspan>apps = [</text>
-      <text x="118" y="102" fill="#ffca90">"Cockpit", "Cluster",</text>
-      <text x="118" y="122" fill="#ffca90">"Kepler", "Tess"</text>
-      <text x="94" y="142">];</text>
-      <text x="94" y="162"><tspan fill="#85e0ff">println!</tspan>{'("'}<tspan fill="#ffc09d">{'{apps:?}'}</tspan>{'");'}</text>
-      <text x="69" y="182">{'}'}</text>
-      <text x="26" y="225" fill="#85e3c5">~/dev ❯</text>
-      <svg x="108" y="207" width="90" height="25">
-        <text class="command" y="18" textLength="90" lengthAdjust="spacingAndGlyphs">{command}</text>
-      </svg>
-      <g class="typing"><rect class="caret" x="198" y="212" width="9" height="16" fill="#ffe1ab" /></g>
-    </g>
-    <path d="M11 237H409V243H11Z" fill="#7464c9" />
-    <rect x="11" y="11" width="398" height="232" rx="4" fill="url(#wb-glass)" />
-    <circle cx="210" cy="254" r="2.1" fill="#c5bdfd" />
+
+    <!-- Bottom bezel chin sheen & centered glowing power LED -->
+    <path d="M22 246H398" stroke="#6d66a8" stroke-width=".7" opacity=".32" />
+    <circle cx="210" cy="254.5" r="5" fill="#a89eff" opacity=".18" />
+    <circle cx="210" cy="254.5" r="2.1" fill="#d8d1ff" />
   </svg>
 </div>
 
@@ -915,7 +1166,7 @@ const command = 'cargo run';
     translate: calc(var(--cool-shift) * 1cqw) 0;
     transform-origin: 50% 37.6%;
     transform: perspective(65cqw) rotateY(-24deg);
-    box-shadow: 6px 0 #131328, 8px -1px #554e82, 0 6px 34px #30258d99;
+    box-shadow: 2px 0 0 #26254a, 6px 0 0 #121229, 8px -1px 0 #625b99, 9px -1px 2px #0b0b1d, 0 10px 38px #3c30ab99, 0 0 22px #7c70ff33;
     border-radius: 3%;
   }
   .steam {
@@ -958,14 +1209,14 @@ const command = 'cargo run';
     100% { stroke-dashoffset: -160; opacity: 0; transform: translateX(18px); }
   }
   @keyframes command {
-    0% { clip-path: inset(0 90px 0 0); }
-    18%, 71% { clip-path: inset(0); }
-    71.01%, 100% { clip-path: inset(0 90px 0 0); }
+    0% { clip-path: inset(0 82px 0 0); }
+    18%, 74% { clip-path: inset(0); }
+    74.01%, 100% { clip-path: inset(0 82px 0 0); }
   }
   @keyframes position {
-    0% { transform: translateX(-90px); }
-    18%, 71% { transform: translateX(0); }
-    71.01%, 100% { transform: translateX(-90px); }
+    0% { transform: translateX(-82px); }
+    18%, 74% { transform: translateX(0); }
+    74.01%, 100% { transform: translateX(-82px); }
   }
   @keyframes blink {
     50% { opacity: 0; }
