@@ -2,83 +2,24 @@
 // Hybrid 2.5D workbench: Astra's cozy illustrated 2D framing & dramatic -24deg monitor angle
 // fused with exact pinhole 3D geometry (F=1040 = 65cqw, horizon y=460) for the stand, deskmat,
 // 65% mechanical keyboard, ergonomic wireless mouse, and layered botanical desk planter.
-const F = 1040;
-const CAM_Y = 300;
-const VX = 800;
-const VY = 460;
-
-type P2 = [number, number];
-type P3 = [number, number, number];
-
-const r1 = (n: number) => Math.round(n * 10) / 10;
-
-function proj(x: number, y: number, z: number): P2 {
-  const s = F / z;
-  return [VX + x * s, VY + (CAM_Y - y) * s];
-}
-
-function frame(cx: number, cz: number, yawDeg: number) {
-  const rad = (yawDeg * Math.PI) / 180;
-  const c = Math.cos(rad);
-  const s = Math.sin(rad);
-  return {
-    toWorld: (u: number, y: number, v: number): P3 => [
-      cx + u * c - v * s,
-      y,
-      cz - u * s - v * c,
-    ],
-    camLocal: (): [number, number] => {
-      const dx = -cx;
-      const dz = -cz;
-      return [dx * c - dz * s, -dx * s - dz * c];
-    },
-  };
-}
-
-const poly = (pts: P2[]) =>
-  'M' + pts.map(([x, y]) => `${r1(x)} ${r1(y)}`).join('L') + 'Z';
-
-const linePath = (pts: P2[]) =>
-  'M' + pts.map(([x, y]) => `${r1(x)} ${r1(y)}`).join('L');
-
-// Closed Catmull-Rom to cubic Bezier spline for buttery-smooth molded contours (no polygon facets).
-function smoothClosed(pts: P2[]): string {
-  const n = pts.length;
-  if (n < 3) return poly(pts);
-  let d = `M${r1(pts[0][0])} ${r1(pts[0][1])}`;
-  for (let i = 0; i < n; i++) {
-    const p0 = pts[(i - 1 + n) % n];
-    const p1 = pts[i];
-    const p2 = pts[(i + 1) % n];
-    const p3 = pts[(i + 2) % n];
-    const c1x = p1[0] + (p2[0] - p0[0]) / 6;
-    const c1y = p1[1] + (p2[1] - p0[1]) / 6;
-    const c2x = p2[0] - (p3[0] - p1[0]) / 6;
-    const c2y = p2[1] - (p3[1] - p1[1]) / 6;
-    d += `C${r1(c1x)} ${r1(c1y)} ${r1(c2x)} ${r1(c2y)} ${r1(p2[0])} ${r1(p2[1])}`;
-  }
-  return d + 'Z';
-}
-
-function roundedRectLocal(w: number, d: number, rad: number, segs = 4): [number, number][] {
-  const hw = w / 2;
-  const hd = d / 2;
-  const rr = Math.min(rad, hw, hd);
-  const corners: [number, number, number][] = [
-    [hw - rr, -hd + rr, -Math.PI / 2],
-    [hw - rr, hd - rr, 0],
-    [-hw + rr, hd - rr, Math.PI / 2],
-    [-hw + rr, -hd + rr, Math.PI],
-  ];
-  const out: [number, number][] = [];
-  for (const [cx, cy, a0] of corners) {
-    for (let i = 0; i <= segs; i++) {
-      const a = a0 + (i / segs) * (Math.PI / 2);
-      out.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]);
-    }
-  }
-  return out;
-}
+import {
+  CAM_Y,
+  PAD_H,
+  PAD_W,
+  PAD_D,
+  padFrame,
+  padToWorld,
+  proj,
+  r1,
+  frame,
+  poly,
+  linePath,
+  roundedRectLocal,
+  type P2,
+} from './workbench/projection';
+import { mouse } from './workbench/mouse';
+import { cables, cableShadowPaths, cableOcclusionShadows } from './workbench/cables';
+import { mugHandle, bookStack, warmPropGradients } from './workbench/warmProps';
 
 // --- 1. Monitor Stand Base (projected with shared horizon y=460 & 21deg yaw) ---
 const standFrame = frame(604, 1295, 21);
@@ -91,14 +32,6 @@ const standNeckShadow = poly(
 );
 
 // --- 2. Deskmat (matches monitor diagonal, clear of dock and pause button) ---
-const PAD_X = 450;
-const PAD_Z = 998;
-const PAD_YAW = 21;
-const PAD_W = 396;
-const PAD_D = 194;
-const PAD_H = 3.5;
-const padFrame = frame(PAD_X, PAD_Z, PAD_YAW);
-const padToWorld = padFrame.toWorld;
 const [padCamU] = padFrame.camLocal();
 
 const padOuter = roundedRectLocal(PAD_W, PAD_D, 14, 4);
@@ -352,15 +285,6 @@ const mugDipRim = (() => {
   return linePath(arc);
 })();
 
-// --- 5. Monitor Rear Cables (left enters recessed desk grommet; right tucks cleanly behind plant pot) ---
-const GROMMET_CX = 1036;
-const GROMMET_CY = 674;
-const GROMMET_RX = 21;
-const GROMMET_RY = 5.2;
-const cableLeftPath = `M1254 584C1243 650 1216 682 1152 683C1098 684 1054 683 ${GROMMET_CX} ${GROMMET_CY + 0.8}`;
-const cableLeftShadowPath = `M1254 584C1243 650 1216 682 1152 683C1104 684 1072 683.5 ${GROMMET_CX + GROMMET_RX + 1} ${GROMMET_CY + 3.5}`;
-const cableRightPath = 'M1311 572C1299 655 1319 686 1368 686C1432 686 1486 675 1546 664';
-
 // --- 5. Foreground-Right Layered 2.5D Potted Plant (horizon y=460 cylinder perspective) ---
 const POT_CX = 1568;
 const POT_TOP_Y = 626;
@@ -453,7 +377,6 @@ const frontLeaves = [
   },
 ];
 
-const books = ['#493961', '#9a4756', '#383a61'];
 const command = 'cargo run';
 ---
 
@@ -523,11 +446,28 @@ const command = 'cargo run';
         <stop offset=".45" stop-color="#ffd5a8" stop-opacity=".08" />
         <stop offset="1" stop-color="#ffd5a8" stop-opacity="0" />
       </linearGradient>
-      <linearGradient id="wb-mug-handle" x1="0" y1="0" x2=".9" y2="1">
-        <stop stop-color="#e37c59" />
-        <stop offset=".45" stop-color="#8c3944" />
-        <stop offset="1" stop-color="#452037" />
-      </linearGradient>
+      {warmPropGradients.map((g) => (
+        <linearGradient
+          id={g.id}
+          x1={g.x1}
+          y1={g.y1}
+          x2={g.x2}
+          y2={g.y2}
+          gradientUnits={g.units ?? 'objectBoundingBox'}
+        >
+          {g.stops.map((s) => (
+            <stop offset={s.offset} stop-color={s.color} stop-opacity={s.opacity} />
+          ))}
+        </linearGradient>
+      ))}
+      {bookStack.books.map((bk) => (
+        <clipPath id={bk.topCoverClipId}>
+          <path d={bk.topBoardTop} />
+        </clipPath>
+      ))}
+      <clipPath id="wb-handle-body-clip">
+        <path d={mugHandle.outerBody} clip-rule="evenodd" />
+      </clipPath>
       <clipPath id="wb-mug-body-clip">
         <path d="M326 639H434L428 730Q425 753 380 753T332 730Z" />
       </clipPath>
@@ -547,12 +487,6 @@ const command = 'cargo run';
       <clipPath id="wb-cable-shadow-clip">
         <rect x="-800" y="661" width="3200" height="580" />
       </clipPath>
-      <linearGradient id="wb-grommet-rim" x1="0" y1="0" x2="1" y2="0">
-        <stop stop-color="#3e3766" />
-        <stop offset=".4" stop-color="#6c62a3" />
-        <stop offset=".8" stop-color="#2a264a" />
-        <stop offset="1" stop-color="#554d85" />
-      </linearGradient>
       <linearGradient id="wb-stand-base" x1="0" y1="0" x2="1" y2="1">
         <stop stop-color="#766cb8" />
         <stop offset=".45" stop-color="#383369" />
@@ -568,44 +502,117 @@ const command = 'cargo run';
         <stop offset=".5" stop-color="#26254f" />
         <stop offset="1" stop-color="#161736" />
       </linearGradient>
-      <linearGradient id="wb-mouse-chassis" x1="0" y1="0" x2="1" y2="1">
+      <linearGradient
+        id="wb-mouse-chassis"
+        gradientUnits="userSpaceOnUse"
+        x1={mouse.gradBox.x1}
+        y1={mouse.gradBox.y1}
+        x2={mouse.gradBox.x2}
+        y2={mouse.gradBox.y2}
+      >
         <stop stop-color="#292754" />
         <stop offset=".55" stop-color="#151633" />
-        <stop offset="1" stop-color="#0d0e24" />
+        <stop offset="1" stop-color="#0c0d22" />
       </linearGradient>
-      <linearGradient id="wb-mouse-palm" x1=".08" y1=".04" x2=".92" y2=".92">
+      <linearGradient
+        id="wb-mouse-palm"
+        gradientUnits="userSpaceOnUse"
+        x1={mouse.gradBox.x1}
+        y1={mouse.gradBox.y1}
+        x2={mouse.gradBox.x2}
+        y2={mouse.gradBox.y2}
+      >
         <stop stop-color="#8b83db" />
-        <stop offset=".32" stop-color="#514c94" />
-        <stop offset=".68" stop-color="#292857" />
+        <stop offset=".34" stop-color="#514c94" />
+        <stop offset=".7" stop-color="#292857" />
         <stop offset="1" stop-color="#171838" />
       </linearGradient>
-      <linearGradient id="wb-mouse-btn-l" x1=".1" y1="0" x2=".9" y2="1">
+      <linearGradient
+        id="wb-mouse-btn-l"
+        gradientUnits="userSpaceOnUse"
+        x1={mouse.gradBox.x1}
+        y1={mouse.gradBox.y1}
+        x2={mouse.gradBox.x2}
+        y2={mouse.gradBox.y2}
+      >
         <stop stop-color="#aba4f5" />
-        <stop offset=".52" stop-color="#726cc2" />
-        <stop offset="1" stop-color="#4d4891" />
+        <stop offset=".48" stop-color="#6f69be" />
+        <stop offset="1" stop-color="#47438a" />
       </linearGradient>
-      <linearGradient id="wb-mouse-btn-r" x1="0" y1="0" x2="1" y2="1">
-        <stop stop-color="#746ec2" />
-        <stop offset=".5" stop-color="#444082" />
-        <stop offset="1" stop-color="#252452" />
+      <linearGradient
+        id="wb-mouse-btn-r"
+        gradientUnits="userSpaceOnUse"
+        x1={mouse.gradBox.x1}
+        y1={mouse.gradBox.y1}
+        x2={mouse.gradBox.x2}
+        y2={mouse.gradBox.y2}
+      >
+        <stop stop-color="#7670c4" />
+        <stop offset=".52" stop-color="#433f80" />
+        <stop offset="1" stop-color="#23224f" />
       </linearGradient>
-      <linearGradient id="wb-mouse-sheen" x1="0" y1="0" x2=".85" y2="1">
+      <linearGradient
+        id="wb-mouse-sheen"
+        gradientUnits="userSpaceOnUse"
+        x1={mouse.sheenGradBox.x1}
+        y1={mouse.sheenGradBox.y1}
+        x2={mouse.sheenGradBox.x2}
+        y2={mouse.sheenGradBox.y2}
+      >
         <stop stop-color="#f2efff" stop-opacity=".34" />
-        <stop offset=".55" stop-color="#c3bcff" stop-opacity=".1" />
+        <stop offset=".55" stop-color="#c3bcff" stop-opacity=".11" />
         <stop offset="1" stop-color="#8b83e0" stop-opacity="0" />
       </linearGradient>
-      <linearGradient id="wb-mouse-rim" x1="0" y1="0" x2="1" y2="1">
-        <stop stop-color="#d5d0ff" stop-opacity=".9" />
-        <stop offset=".48" stop-color="#8b83d6" stop-opacity=".64" />
-        <stop offset="1" stop-color="#3c386e" stop-opacity=".75" />
+      <linearGradient
+        id="wb-mouse-scoop"
+        gradientUnits="userSpaceOnUse"
+        x1={mouse.gradBox.x1}
+        y1={mouse.gradBox.y2}
+        x2={mouse.gradBox.x2}
+        y2={mouse.gradBox.y1}
+      >
+        <stop stop-color="#0e0f29" stop-opacity=".55" />
+        <stop offset=".42" stop-color="#141534" stop-opacity=".24" />
+        <stop offset=".72" stop-color="#141534" stop-opacity="0" />
       </linearGradient>
-      <linearGradient id="wb-wheel-ring" x1="0" y1="0" x2="0" y2="1">
+      <linearGradient
+        id="wb-mouse-rim"
+        gradientUnits="userSpaceOnUse"
+        x1={mouse.gradBox.x1}
+        y1={mouse.gradBox.y1}
+        x2={mouse.gradBox.x2}
+        y2={mouse.gradBox.y2}
+      >
+        <stop stop-color="#dcd7ff" stop-opacity=".92" />
+        <stop offset=".52" stop-color="#9088db" stop-opacity=".56" />
+        <stop offset="1" stop-color="#4a4585" stop-opacity="0" />
+      </linearGradient>
+      <linearGradient
+        id="wb-wheel-body"
+        gradientUnits="userSpaceOnUse"
+        x1={mouse.wheelGradBox.x1}
+        y1={mouse.wheelGradBox.y1}
+        x2={mouse.wheelGradBox.x2}
+        y2={mouse.wheelGradBox.y2}
+      >
+        <stop stop-color="#9e97e8" />
+        <stop offset=".48" stop-color="#6761b0" />
+        <stop offset="1" stop-color="#333066" />
+      </linearGradient>
+      <linearGradient
+        id="wb-wheel-ring"
+        gradientUnits="userSpaceOnUse"
+        x1={mouse.wheelRingGradBox.x1}
+        y1={mouse.wheelRingGradBox.y1}
+        x2={mouse.wheelRingGradBox.x2}
+        y2={mouse.wheelRingGradBox.y2}
+      >
         <stop stop-color="#ffb299" />
         <stop offset=".55" stop-color="#f2836d" />
         <stop offset="1" stop-color="#a64742" />
       </linearGradient>
-      <clipPath id="wb-mouse-top-clip">
-        <path d="M-31 -9C-28 -18 -14 -24 3 -21C22 -18 37 -8 39 4C40 12 31 18 17 18C-2 18 -23 10 -31 -1C-33 -4 -33 -7 -31 -9Z" />
+      <clipPath id="wb-mouse-shell-clip">
+        <path d={mouse.shellSilhouette} />
       </clipPath>
       <clipPath id="wb-pot-front-clip">
         <path d={potFrontBody} />
@@ -685,32 +692,109 @@ const command = 'cargo run';
         <circle cy="4" r="17" fill="#fff8d4" />
         <ellipse cy="15" rx="112" ry="64" fill="url(#lamplight)" opacity=".5" />
       </g>
-      <ellipse cx="151" cy="763" rx="217" ry="18" fill="#0e0c20" opacity=".77" />
-      {books.map((color, i) => (
-        <g transform={`translate(${i * 14 - 42} ${738 - i * 27}) skewX(-4)`}>
-          <path d="M0 0 55-25H251L196 0Z" fill={i === 2 ? '#bf6f54' : color} />
-          <path d="M190 0 250-25v25l-60 25Z" fill="#f5b97c" stroke={color} stroke-width="4" />
-          <path d="M195 8 245-14M195 17 245-5" fill="none" stroke="#c77955" />
-          <rect width="193" height="26" rx="5" fill={color} />
-          <path stroke="#dd9364" stroke-width="3" d="M125 3v20m7-20v20m34-20v20" />
-        </g>
-      ))}
-      <!-- Artisan dipped-stoneware coffee mug with cylindrically wrapped & glaze-lit </> emblem -->
+      <!-- Stack of 3 sculpted pinhole-3D hardcover books with overhanging boards, curved spines & satin ribbon -->
+      <g class="book-stack">
+        <path d={bookStack.deskAmbientShadow} fill="#0c091c" opacity=".64" />
+        <path d={bookStack.deskContactShadow} fill="#080614" opacity=".84" />
+        {bookStack.books.map((bk, bi) => (
+          <g class={`book book-${bk.id}`}>
+            {bi > 0 && (bk.castShadowOnBelow || bk.contactShadowOnBelow) && (
+              <g clip-path={`url(#${bookStack.books[bi - 1].topCoverClipId})`}>
+                {bk.castShadowOnBelow && <path d={bk.castShadowOnBelow} fill="#0c081a" opacity=".46" />}
+                {bk.contactShadowOnBelow && <path d={bk.contactShadowOnBelow} fill="#080514" opacity=".76" />}
+              </g>
+            )}
+            <!-- Overhanging bottom board -->
+            <path d={bk.bottomBoardRightEdge} fill={bk.fills.boardEdge} />
+            <path d={bk.bottomBoardTopLip} fill={bk.fills.topCover} />
+            <path d={bk.bottomBoardLipHighlight} fill="none" stroke={bk.fills.lipHighlightColor} stroke-width=".8" opacity=".48" stroke-linecap="round" />
+            <!-- Recessed page block, overhang occlusion shadows, leaf grooves & woven headband -->
+            <path d={bk.pageBlock} fill={bk.fills.pageBlock} />
+            <path d={bk.pageBlockOverhangShadow} fill="#261224" opacity=".46" />
+            <path d={bk.pageBlockTightOcclusion} fill="#14091a" opacity=".58" />
+            <path d={bk.pageBlockSpineShadow} fill="#1e0e21" opacity=".42" />
+            {bk.pageBlockLines.map((ln) => (
+              <path d={ln.path} fill="none" stroke="#854b3c" stroke-width=".75" opacity={ln.opacity} stroke-linecap="round" />
+            ))}
+            <path d={bk.headband} fill={bk.fills.headbandColor} opacity=".92" />
+            <!-- Curved spine hollow & right cloth wrap -->
+            <path d={bk.spineHollowDark} fill="#10091c" opacity=".82" />
+            <path d={bk.spineCapRight} fill={bk.fills.boardEdge} />
+            <!-- Top overhanging hardcover board, French hinge groove & blind-debossed cover frame -->
+            <path d={bk.topBoardRightEdge} fill={bk.fills.boardEdge} />
+            <path d={bk.topBoardTop} fill={bk.fills.topCover} />
+            <path d={bk.topBoardRimLight} fill="none" stroke={bk.fills.lipHighlightColor} stroke-width="1" opacity=".52" stroke-linecap="round" />
+            <path d={bk.hingeGrooveDark} fill="none" stroke="#11091d" stroke-width="1.35" opacity=".48" stroke-linecap="round" />
+            <path d={bk.hingeGrooveLight} fill="none" stroke={bk.fills.lipHighlightColor} stroke-width=".75" opacity=".32" stroke-linecap="round" />
+            {bk.coverDebossShadow && (
+              <path d={bk.coverDebossShadow} fill="none" stroke="#1a0d22" stroke-width="1.15" opacity=".34" stroke-linejoin="round" />
+            )}
+            {bk.coverDebossLight && (
+              <path d={bk.coverDebossLight} fill="none" stroke="#ffcca0" stroke-width=".7" opacity=".24" stroke-linecap="round" />
+            )}
+            {bk.coverEmblemDark && (
+              <path d={bk.coverEmblemDark} fill="none" stroke="#1a0d22" stroke-width="1.2" opacity=".38" stroke-linejoin="round" stroke-linecap="round" />
+            )}
+            {bk.coverEmblemLight && (
+              <path d={bk.coverEmblemLight} fill="none" stroke="#ffd2a6" stroke-width=".75" opacity=".28" stroke-linecap="round" />
+            )}
+            <!-- Rounded cloth spine, raised bookbinding hubs, gold foil rules & title bars -->
+            <path d={bk.spineFront} fill={bk.fills.spine} />
+            <path d={bk.spineTopSheen} fill="url(#wb-book-spine-sheen)" />
+            <path d={bk.spineBottomShade} fill="url(#wb-book-spine-shade)" />
+            <path d={bk.spineTopEdgeHighlight} fill="none" stroke={bk.fills.lipHighlightColor} stroke-width=".95" opacity=".48" stroke-linecap="round" />
+            {bk.spineBands.map((band) => (
+              <g>
+                <path d={band.shadow} fill="none" stroke="#12081c" stroke-width="1.4" opacity=".48" stroke-linecap="round" />
+                <path d={band.body} fill={bk.fills.spine} />
+                <path d={band.highlight} fill="none" stroke={bk.fills.lipHighlightColor} stroke-width="1.05" opacity=".52" stroke-linecap="round" />
+              </g>
+            ))}
+            {bk.spineFoilRules.map((rule) => (
+              <path d={rule.path} fill="none" stroke={bk.fills.foilColor} stroke-width={rule.width} opacity={rule.opacity} stroke-linecap="round" />
+            ))}
+            {bk.spineTitleBars.map((bar) => (
+              <path d={bar.path} fill="none" stroke={bk.fills.foilColor} stroke-width={bar.width} opacity={bar.opacity} stroke-linecap="round" />
+            ))}
+            {bk.spineEmblem && <path d={bk.spineEmblem} fill={bk.fills.foilColor} opacity=".78" />}
+            <!-- Trailing satin ribbon bookmark -->
+            {bk.ribbon && (
+              <g class="book-ribbon">
+                <path d={bk.ribbon.shadow} fill="#0e071a" opacity=".44" />
+                <path d={bk.ribbon.body} fill="url(#wb-book-ribbon)" />
+                <path d={bk.ribbon.edgeShade} fill="#260919" opacity=".26" />
+                <path d={bk.ribbon.sheen} fill="none" stroke="#ffc9b5" stroke-width=".95" opacity=".55" stroke-linecap="round" />
+              </g>
+            )}
+          </g>
+        ))}
+      </g>
+      <!-- Artisan dipped-stoneware coffee mug with unified glazed ceramic handle & cylindrically wrapped </> -->
       <ellipse cx="421" cy="750" rx="126" ry="19" fill="#1e122b" opacity=".76" />
       <ellipse cx="381" cy="750" rx="53" ry="10.5" fill="#110a1d" opacity=".86" />
-      <!-- Sculpted 3D ergonomic handle -->
+      <!-- Fired-in-one-piece glazed ceramic stoneware handle (zero dark outline, matching #ceramic) -->
       <g class="mug-handle">
-        <path d="M335 660C284 646 286 710 338 717" fill="none" stroke="#331729" stroke-width="19.5" stroke-linecap="round" />
-        <path d="M335 660C284 646 286 710 338 717" fill="none" stroke="url(#wb-mug-handle)" stroke-width="14.5" stroke-linecap="round" />
-        <path d="M331 655.5C289 644 287 684 306 704" fill="none" stroke="#ffc387" stroke-width="2.4" stroke-linecap="round" opacity=".84" />
+        <path d={mugHandle.innerThickness} fill="url(#wb-handle-inner)" />
+        <path d={mugHandle.innerFloorLight} fill="url(#wb-handle-inner-lit)" />
+        <path d={mugHandle.outerBody} fill="url(#wb-handle-ceramic)" fill-rule="evenodd" />
+        <g clip-path="url(#wb-handle-body-clip)">
+          <path d={mugHandle.topCrest} fill="url(#wb-handle-top)" />
+          <path d={mugHandle.lowerUnderside} fill="url(#wb-handle-under)" />
+          <path d={mugHandle.upperUnderside} fill="#26122c" opacity=".46" />
+          <path d={mugHandle.glazeHighlight} fill="url(#wb-handle-glaze)" />
+          <path d={mugHandle.glazeFineRim} fill="none" stroke="#fff0d4" stroke-width="1.25" stroke-linecap="round" opacity=".64" />
+        </g>
       </g>
-      <!-- Tapered stoneware mug body + dipped clay foot + cylindrical </> print + specular glaze pass -->
+      <!-- Tapered stoneware mug body + dipped clay foot + ceramic handle welds + cylindrical </> + glaze pass -->
       <path d="M326 639H434L428 730Q425 753 380 753T332 730Z" fill="url(#ceramic)" />
       <g clip-path="url(#wb-mug-body-clip)">
         <!-- Dipped unglazed terracotta-stoneware lower band -->
         <path d={mugDipBand} fill="url(#wb-mug-clay)" />
         <path d={mugDipRim} fill="none" stroke="#241326" stroke-width="1.4" opacity=".48" />
         <path d={mugDipRim} fill="none" stroke="#ffca99" stroke-width=".9" opacity=".24" transform="translate(0 1.2)" />
+        <!-- Subtle feathered contact shadows tucked cleanly under ceramic handle joins -->
+        <path d={mugHandle.upperWallShadow} fill="url(#wb-handle-wall-shadow)" />
+        <path d={mugHandle.lowerWallShadow} fill="url(#wb-handle-wall-shadow)" />
         <!-- Cylindrically wrapped </> ceramic print (perspective-curved + lamp-to-shadow ink gradient) -->
         <g fill="none" stroke-linecap="round" stroke-linejoin="round">
           <g stroke="#210f24" stroke-width="4.4" opacity=".26" transform="translate(.4 1.1)">
@@ -731,6 +815,9 @@ const command = 'cargo run';
       </g>
       <!-- Subtle grounded foot bevel -->
       <path d="M335 737Q380 755 425 737" fill="none" stroke="#180d1e" stroke-width="1.6" opacity=".45" />
+      <!-- Seamless fired-clay weld flares fusing handle stems directly across the mug's left glazed wall -->
+      <path d={mugHandle.upperJoinLight} fill="url(#wb-handle-weld-top)" />
+      <path d={mugHandle.lowerJoinLight} fill="url(#wb-handle-weld-bot)" />
       <!-- Thick glazed ceramic rim, recessed interior wall & rich espresso crema -->
       <ellipse cx="380" cy="639" rx="54" ry="11.5" fill="url(#wb-mug-inner)" stroke="url(#wb-mug-lip)" stroke-width="3.8" />
       <ellipse cx="380" cy="642.5" rx="48" ry="8.2" fill="url(#wb-coffee)" />
@@ -748,25 +835,29 @@ const command = 'cargo run';
     <g class="cool">
       <ellipse class="reflection" cx="1263" cy="716" rx="430" ry="106" fill="url(#indigo)" />
 
-      <!-- Monitor stand (exact shared horizon perspective), recessed studio desk grommet & continuous rear cables -->
-      <!-- Back half & dark recess of studio desk cable grommet -->
-      <ellipse cx={GROMMET_CX} cy={GROMMET_CY} rx={GROMMET_RX + 2.5} ry={GROMMET_RY + 1.4} fill="#181633" stroke="url(#wb-grommet-rim)" stroke-width="1.3" />
-      <ellipse cx={GROMMET_CX} cy={GROMMET_CY + 0.6} rx={GROMMET_RX - 2.5} ry={GROMMET_RY - 1.2} fill="#070614" />
-      <!-- Cable contact shadows strictly on the wooden desk surface (stopping cleanly at grommet collar) -->
-      <g clip-path="url(#wb-cable-shadow-clip)" fill="none" stroke="#080717" stroke-width="8.5" opacity=".46" stroke-linecap="round">
-        <path d={cableLeftShadowPath} transform="translate(0 2.6)" />
-        <path d={cableRightPath} transform="translate(0 2.6)" />
+      <!-- Twin grounded rear monitor cables passing cleanly behind stand neck & tucking behind plant pot -->
+      <g class="rear-cables">
+        <g clip-path="url(#wb-cable-shadow-clip)">
+          {cableShadowPaths.map((sh) => (
+            <g>
+              {sh.ambientPath && <path d={sh.ambientPath} fill={sh.ambientFill} opacity={sh.ambientOpacity} />}
+              {sh.contactPath && <path d={sh.contactPath} fill={sh.contactFill} opacity={sh.contactOpacity} />}
+            </g>
+          ))}
+        </g>
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+          {cables.map((c) => (
+            <g>
+              <path d={c.path} stroke={c.sheathStroke} stroke-width={c.width} />
+              <path d={c.corePath} stroke={c.coreStroke} stroke-width={c.coreWidth} />
+              <path d={c.highlightPath} stroke={c.highlightStroke} stroke-width={c.highlightWidth} opacity={c.highlightOpacity} />
+            </g>
+          ))}
+          {cableOcclusionShadows.map((occ) => (
+            <path d={occ.path} stroke={occ.stroke} stroke-width={occ.strokeWidth} opacity={occ.opacity} />
+          ))}
+        </g>
       </g>
-      <!-- Continuous solid matte cables (left drops cleanly into grommet; right tucks behind plant pot) -->
-      <g fill="none" stroke-linecap="round">
-        <path d={cableLeftPath} stroke="#131227" stroke-width="5.6" />
-        <path d={cableRightPath} stroke="#131227" stroke-width="5.6" />
-        <path d={cableLeftPath} stroke="#6d64ad" stroke-width="1.25" opacity=".52" transform="translate(0 -1.35)" />
-        <path d={cableRightPath} stroke="#6d64ad" stroke-width="1.25" opacity=".52" transform="translate(0 -1.35)" />
-      </g>
-      <!-- Front curved lip of desk cable grommet overlapping the cable entry cleanly -->
-      <path d={`M${GROMMET_CX - GROMMET_RX - 2.2} ${GROMMET_CY}A${GROMMET_RX + 2.2} ${GROMMET_RY + 1.2} 0 0 0 ${GROMMET_CX + GROMMET_RX + 2.2} ${GROMMET_CY}`} fill="none" stroke="#181633" stroke-width="2.6" />
-      <path d={`M${GROMMET_CX - GROMMET_RX - 1.8} ${GROMMET_CY + 0.3}A${GROMMET_RX + 1.8} ${GROMMET_RY + 1} 0 0 0 ${GROMMET_CX + GROMMET_RX + 1.8} ${GROMMET_CY + 0.3}`} fill="none" stroke="#756aad" stroke-width="1.15" opacity=".76" />
       <path d={standShadow} fill="#0a081b" opacity=".58" />
       <path d={standBaseBot} fill="#10112d" />
       <path d={standBaseTop} fill="url(#wb-stand-base)" stroke="#a39bf0" stroke-width="1.4" stroke-linejoin="round" />
@@ -799,107 +890,38 @@ const command = 'cargo run';
           </g>
         ))}
 
-        <!-- Bespoke architectural 2.5D ergonomic wireless mouse (aligned to deskmat & keyboard perspective) -->
-        <g class="mouse" transform="translate(1426 786)">
-          <!-- Grounded ambient & tight PTFE contact shadows -->
-          <ellipse cx="9" cy="11" rx="46" ry="20" transform="rotate(14 9 11)" fill="#060614" opacity=".56" />
-          <ellipse cx="2" cy="8" rx="39" ry="15" transform="rotate(12 2 8)" fill="#040410" opacity=".88" />
-
-          <!-- Dark matte sculpted lower chassis / left thumb wall lifting upper shell off the deskmat -->
-          <path
-            d="M-32 -8C-35 -2 -34 7 -27 13C-17 21 2 24 20 22C34 20 40 13 39 5L34 -4C22 10 -12 8 -32 -8Z"
-            fill="url(#wb-mouse-chassis)"
-            stroke="#3a366b"
-            stroke-width="1"
-            stroke-linejoin="round"
-          />
-          <path
-            d="M-29 9C-18 18 0 22 18 20C28 19 35 15 37 10"
-            fill="none"
-            stroke="#6a63b0"
-            stroke-width="1.05"
-            stroke-linecap="round"
-            opacity=".62"
-          />
-
-          <!-- Contoured upper shell: sculpted rear palm dome + cleanly clipped L/R click paddles -->
-          <path
-            d="M-31 -9C-28 -18 -14 -24 3 -21C22 -18 37 -8 39 4C40 12 31 18 17 18C-2 18 -23 10 -31 -1C-33 -4 -33 -7 -31 -9Z"
-            fill="url(#wb-mouse-palm)"
-          />
-          <g clip-path="url(#wb-mouse-top-clip)">
-            <!-- Clearly visible Left Click paddle (front-left, monitor-lit lavender) -->
-            <path
-              d="M-36 -8L-12 -26L1.4 -5.2C-10 -2.2 -21 -1.8 -36 -6Z"
-              fill="url(#wb-mouse-btn-l)"
-            />
-            <!-- Clearly visible Right Click paddle (front-right, deeper slate-indigo) -->
-            <path
-              d="M-11 -26L34 -12C24 -9.5 11 -7.5 1.4 -5.2Z"
-              fill="url(#wb-mouse-btn-r)"
-            />
-            <!-- Soft organic specular highlight curving across the left click shoulder & palm crown -->
-            <path
-              d="M-25 -10C-18 -16 -6 -16 4 -10C13 -5 18 2 15 8C6 6 -8 2 -19 -4C-23 -6 -26 -8 -25 -10Z"
-              fill="url(#wb-mouse-sheen)"
-            />
-            <!-- Clean recessed button seams: curved cross-hinge seam + center L/R split groove -->
-            <path
-              d="M-33 -5.5C-19 -1.5 -6 -2.2 4 -5.4C14.5 -8.5 23 -9.8 31 -9.8"
-              fill="none"
-              stroke="#10112a"
-              stroke-width="1.35"
-              stroke-linecap="round"
-              opacity=".88"
-            />
-            <path
-              d="M-27 -3.8C-16 -0.8 -5 -1.4 4.5 -4.2C14 -7 21.5 -8.2 28 -8.4"
-              fill="none"
-              stroke="#cfc9ff"
-              stroke-width=".75"
-              stroke-linecap="round"
-              opacity=".38"
-            />
-            <path
-              d="M-10.6 -22L1.4 -5.2"
-              fill="none"
-              stroke="#0b0c22"
-              stroke-width="1.75"
-              stroke-linecap="round"
-            />
-            <path
-              d="M-12.5 -20.5L-3 -7.8"
-              fill="none"
-              stroke="#e3deff"
-              stroke-width=".8"
-              stroke-linecap="round"
-              opacity=".48"
-            />
+        <!-- True 3D pinhole-projected ergonomic wireless mouse (aligned to deskmat & keyboard perspective) -->
+        <g class="mouse">
+          <path d={mouse.ambientShadow} fill="#060614" opacity=".52" />
+          <path d={mouse.contactShadow} fill="#040410" opacity=".86" />
+          <path d={mouse.chassisBase} fill="url(#wb-mouse-chassis)" stroke="#23214a" stroke-width=".75" stroke-linejoin="round" />
+          <path d={mouse.chassisRim} fill="none" stroke="#635ca8" stroke-width=".9" opacity=".52" stroke-linecap="round" />
+          <path d={mouse.shellSilhouette} fill="url(#wb-mouse-palm)" />
+          <g clip-path="url(#wb-mouse-shell-clip)">
+            <path d={mouse.leftPaddle} fill="url(#wb-mouse-btn-l)" />
+            <path d={mouse.rightPaddle} fill="url(#wb-mouse-btn-r)" />
+            <path d={mouse.thumbScoopShadow} fill="url(#wb-mouse-scoop)" />
+            <path d={mouse.palmCrownSheen} fill="url(#wb-mouse-sheen)" />
+            <path d={mouse.hingeSeam} fill="none" stroke="#10112a" stroke-width="1.25" opacity=".82" stroke-linecap="round" />
+            <path d={mouse.hingeHighlight} fill="none" stroke="#d4ceff" stroke-width=".7" opacity=".36" stroke-linecap="round" />
+            <path d={mouse.centerSplit} fill="none" stroke="#0b0c22" stroke-width="1.45" stroke-linecap="round" />
           </g>
-
-          <!-- Centered recessed 3D scroll wheel aligned parallel (-36deg) right along the L/R button split -->
-          <g transform="translate(-5.2 -14.4) rotate(-36)">
-            <rect x="-3.4" y="-6.4" width="6.8" height="12.8" rx="3.4" fill="#08091d" stroke="#5f58a3" stroke-width=".75" />
-            <!-- Coral metallic left wheel accent ring (echoing keyboard Esc/Enter) -->
-            <rect x="-2.4" y="-5" width="2.2" height="10" rx="1.1" fill="url(#wb-wheel-ring)" />
-            <!-- Sculpted slate wheel crown + crisp rubber tread grooves -->
-            <rect x="-1.1" y="-5.2" width="3.5" height="10.4" rx="1.6" fill="#7c75c9" stroke="#e0dbff" stroke-width=".65" />
-            <path d="M-.7 -2.7h2.7M-.7 0h2.7M-.7 2.7h2.7" stroke="#181838" stroke-width=".85" stroke-linecap="round" />
-          </g>
-          <!-- Subtle glowing coral DPI dot cleanly behind scroll wheel -->
-          <circle cx="0.2" cy="-7" r="1.35" fill="#ff987e" />
-
-          <!-- Luminous upper-left rim contour around the contoured top shell -->
-          <path
-            d="M-31 -9C-28 -18 -14 -24 3 -21C22 -18 37 -8 39 4C40 12 31 18 17 18C-2 18 -23 10 -31 -1C-33 -4 -33 -7 -31 -9Z"
-            fill="none"
-            stroke="url(#wb-mouse-rim)"
-            stroke-width="1.25"
-          />
-
-          <!-- Two crisp sculpted left-side thumb buttons sitting visibly on the dark lower thumb wall -->
-          <path d="M-29 4.5L-19.5 10.6L-18.6 13.8L-28.4 7.7Z" fill="#4f4a91" stroke="#c3bcff" stroke-width=".65" stroke-linejoin="round" />
-          <path d="M-16.5 12L-6.2 16.4L-5.5 19.3L-15.8 14.9Z" fill="#423d7d" stroke="#aea7ef" stroke-width=".65" stroke-linejoin="round" />
+          <path d={mouse.rimHighlight} fill="none" stroke="url(#wb-mouse-rim)" stroke-width="1.2" stroke-linecap="round" />
+          <!-- True 3D upright cylindrical scroll wheel sitting inside recessed deck well -->
+          <path d={mouse.wheelWell} fill="#08091d" stroke="#3c3773" stroke-width=".6" />
+          <path d={mouse.wheelLeftRing} fill="url(#wb-wheel-ring)" />
+          <path d={mouse.wheelBody} fill="url(#wb-wheel-body)" stroke="#8e87d4" stroke-width=".35" stroke-linejoin="round" />
+          <path d={mouse.wheelHighlight} fill="none" stroke="#dcd7ff" stroke-width=".65" opacity=".62" stroke-linecap="round" />
+          {mouse.wheelTreads.map((tr) => (
+            <path d={tr} fill="none" stroke="#151636" stroke-width=".7" opacity=".78" stroke-linecap="round" />
+          ))}
+          <!-- Subtle glowing coral DPI dot along exact 3D spine -->
+          <circle cx={mouse.dpiDot.cx} cy={mouse.dpiDot.cy} r={mouse.dpiDot.r} fill="#ff987e" opacity=".88" />
+          <!-- Ultra-slim flush ergonomic thumb buttons -->
+          <path d={mouse.thumbBtnFront} fill="#212047" stroke="#12132b" stroke-width=".5" />
+          <path d={mouse.thumbBtnFrontHighlight} fill="none" stroke="#9992e0" stroke-width=".5" opacity=".38" stroke-linecap="round" />
+          <path d={mouse.thumbBtnBack} fill="#1d1c40" stroke="#12132b" stroke-width=".5" />
+          <path d={mouse.thumbBtnBackHighlight} fill="none" stroke="#8d86d4" stroke-width=".5" opacity=".34" stroke-linecap="round" />
         </g>
       </g>
 
