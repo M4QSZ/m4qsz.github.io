@@ -49,6 +49,25 @@ for (const file of [...files, ...sourceFiles]) {
   }
 }
 
+// Every report listed in the lab should be discoverable from the homepage.
+for (const [home, lab] of [['/', '/laboratorio/'], ['/en/', '/en/lab/']]) {
+  const readPage = (route) => readFileSync(join(dist, route, 'index.html'), 'utf8');
+  const reportLinks = (html) => new Set(
+    [...html.matchAll(/href="([^"]+)"/g)]
+      .map((match) => match[1])
+      .filter((url) => url.startsWith(lab) && /^[a-z0-9-]+\/$/.test(url.slice(lab.length)))
+  );
+  const page = readPage(home);
+  const reports = reportLinks(page);
+  const catalog = reportLinks(readPage(lab));
+  if (!catalog.size || catalog.size !== reports.size || [...catalog].some(url => !reports.has(url))) {
+    errors.push(home + ' El índice de investigación no coincide con el laboratorio.');
+  }
+  for (const [, id] of page.matchAll(/href="#([^"]+)"/g)) {
+    if (!page.includes('id="' + id + '"')) errors.push(home + ' Sección inexistente: ' + id);
+  }
+}
+
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);

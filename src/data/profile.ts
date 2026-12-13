@@ -1,7 +1,7 @@
 export const profile = {
   name: 'Miguel Antonio Quevedo Simoza',
   shortName: 'Miguel Quevedo',
-  role: 'Ingeniero de Sistemas Rust, Infraestructura IA (MCP / GPUI) y Software Multiplataforma · Verificación Formal (Lean 4 / VeriPB)',
+  role: 'Desarrollador de software · Rust, Flutter e infraestructura de IA',
   headline: 'Diseño productos multiplataforma (PC, móvil y web) con Rust, Flutter y Dart, infraestructura MCP/GPUI, videojuegos Unity C# y verificación formal en Lean 4 + VeriPB 3.0.',
   github: 'https://github.com/M4QSZ',
   linkedin: 'https://www.linkedin.com/in/miguel-quevedo-dev/',
@@ -298,9 +298,9 @@ export const projects: ProjectItem[] = [
   },
   {
     number: '18',
-    title: 'Cockpit v2.2: Orquestador Multi-CLI',
+    title: 'Cockpit · Agentes de IA',
     type: 'Escritorio Rust + GPUI · MCP · 6 Technical Reports',
-    description: 'Orquestador nativo Rust (~78k LOC, 57 módulos runtime, 228 tests) que unifica Claude Code, Codex CLI, Antigravity y OpenCode con shims RTK automáticos (PreToolUse + PATH, −85% en vivo), Auto-Failover en caliente, persistencia anti-apagón + /recover, pipelines $0 (3D Cloud S→D, Unity, Roblox 14, Math/Music Lab) y red P2P/4G.',
+    description: 'Entorno de desarrollo para coordinar agentes de IA, comparar cambios, ejecutar pruebas y continuar una conversación desde el móvil.',
     stack: ['Rust', 'GPUI', 'MCP', 'Iroh QUIC'],
     href: '/proyectos/cockpit/',
     accent: 'orange',

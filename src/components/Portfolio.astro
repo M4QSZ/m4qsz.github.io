@@ -1,0 +1,107 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from './Icon.astro';
+import CopyEmailButton from './CopyEmailButton.astro';
+import {profile} from '../data/profile';
+import WorkIndex from './WorkIndex.astro';
+import {showcase,suiteUrl,suiteVersions} from '../data/showcase';
+import '../styles/portfolio.css';
+
+const {en} = Astro.props;
+const lang = en ? 'en' : 'es';
+const lab = en ? '/en/lab/' : '/laboratorio/';
+const cv = en ? '/en/cv/' : '/cv/';
+const apps = showcase(en);
+const t=(es:string,eng:string)=>en?eng:es;
+const cockpit=apps[0];
+const description = en ? 'I build native apps, AI developer tools and systems that work offline.' : 'Creo aplicaciones nativas, herramientas de IA y sistemas que funcionan incluso sin conexión a Internet.';
+---
+<Base lang={lang} title={profile.shortName+' | '+(en?'Software developer':'Desarrollador de software')} description={description}>
+  <main id="contenido">
+    <section id="inicio" class="studio">
+      <img class="studio-photo" alt="" src="/images/studio.webp" fetchpriority="high" width="1838" height="856"/>
+      <div class="frame intro">
+        <a class="available" href="#contacto"><span></span>{en?'Available for work':'Disponible para trabajar'}</a>
+        <h1>Miguel Quevedo<span>.</span></h1>
+        <div class="profession">{en?'Software developer':'Desarrollador de software'}</div>
+        <p>{description}</p>
+        <div class="intro-actions">
+          <a class="button button-primary" href="#proyectos">{en?'View projects':'Ver proyectos'} <Icon name="down"/></a>
+          <a class="button button-outline" href={'/cv-miguel-quevedo-'+lang+'.pdf'} download><Icon name="download"/>{en?'Download CV':'Descargar CV'}</a>
+        </div>
+        <div class="social">
+          <a href={profile.github} aria-label="GitHub" target="_blank" rel="noopener noreferrer"><Icon name="github" size={22}/></a>
+          <a href={profile.linkedin} aria-label="LinkedIn" target="_blank" rel="noopener noreferrer"><Icon name="linkedin" size={23}/></a>
+          <a href={'mailto:'+profile.email} aria-label={en?'Email':'Correo'}><Icon name="mail" size={23}/></a>
+          <span><Icon name="pin" size={17}/>Aragua, Venezuela</span>
+        </div>
+      </div>
+      <nav class="dock" aria-label={en?'Featured projects':'Proyectos destacados'}>
+        {apps.map(app=><a href={app.id==='cockpit'?'#proyectos':'#'+app.id} style={{'--glow':app.color}}>
+          <img class={'app-icon '+app.id} src={'/images/'+app.icon+'.svg'} alt="" width="50" height="50"/>
+          {app.name}
+        </a>)}
+      </nav>
+    </section>
+
+    <section class="work wrap" id="proyectos">
+      <h2>Cockpit Suite</h2>
+      <nav class="work-map" aria-label={t('Áreas de trabajo','Work areas')}>
+        {[
+          ['investigacion',t('Investigación y papers','Research and papers')],['web',t('Desarrollo web','Web development')],
+          ['juegos',t('Videojuegos','Games')],['codigo',t('Código abierto','Open source')],
+          ['trayectoria',t('Trayectoria','Earlier work')],['tecnologias',t('Tecnologías','Skills')]
+        ].map(([id,label])=><a href={'#'+id}>{label} ↓</a>)}
+      </nav>
+      <article class="flagship" id="cockpit">
+        <div>
+          <h3>Cockpit</h3>
+          <p>{cockpit.text}</p>
+          <p>{t('Integré agentes de programación y modelos locales en Rust y GPUI. Un servidor MCP conecta las herramientas con el proyecto y el coordinador mantiene un plan para cada agente.','I integrated coding agents and local models with Rust and GPUI. An MCP server connects tools to each project and the coordinator tracks a separate plan for every agent.')}</p>
+          <div class="suite-jump">
+            <a class="inline" href={cockpit.url}>{t('Caso de estudio','Case study')} <Icon name="arrow"/></a>
+            <a class="inline" href={suiteUrl}>{t('Ver la suite','Explore the suite')} <Icon name="arrow"/></a>
+          </div>
+        </div>
+        <button type="button" class="product-shot" style="--glow:#a284ff" data-lightbox-src="/images/desktop-cockpit-graphite.webp" data-lightbox-alt={cockpit.alt} aria-label={t('Ampliar captura de Cockpit','Expand Cockpit screenshot')}>
+          <img src="/images/desktop-cockpit-graphite.webp" loading="lazy" alt={cockpit.alt} width="1440" height="900"/><Icon name="zoom"/>
+        </button>
+      </article>
+      <div class="suite-list">
+        {apps.slice(1).map(app=><a id={app.id} href={app.url}>
+          <img class={'app-icon '+app.id} src={'/images/'+app.icon+'.svg'} width="52" height="52" alt=""/>
+          <div><h3>{app.name}<Icon name="arrow" size={16}/></h3><p>{app.text}</p>
+          <span class="version">{app.stack} · {app.id!=='cluster' && t('Preliminar','Preview')} {suiteVersions[app.id as keyof typeof suiteVersions]}</span></div>
+        </a>)}
+      </div>
+    </section>
+    <WorkIndex en={en}/>
+
+    <section class="bio-band" id="sobre-mi">
+      <div class="bio wrap">
+        <img src="/images/miguel-avatar.webp" width="800" height="1000" loading="lazy" alt={profile.name}/>
+        <div>
+          <h2>{en?'About me':'Sobre mí'}</h2>
+          <p>{en?'I’m Miguel Antonio Quevedo Simoza, a software developer based in Aragua, Venezuela. I completed my Systems Engineering studies at Universidad Bicentenaria de Aragua. My diploma will be issued in July 2027.':'Soy Miguel Antonio Quevedo Simoza, desarrollador de software en Aragua, Venezuela. Terminé Ingeniería en Sistemas en la Universidad Bicentenaria de Aragua. Recibiré mi título en julio de 2027.'}</p>
+          <p>{t('En Cockpit Suite trabajo en la interfaz, los motores nativos y la comunicación entre dispositivos. También desarrollo videojuegos e investigo cómo comprobar automáticamente una prueba matemática.','In Cockpit Suite I work on interfaces, native engines and communication between devices. I also build games and research ways to check mathematical proofs automatically.')}</p>
+          <a class="inline" href={cv}>{en?'View résumé':'Ver currículum'} <Icon name="arrow"/></a>
+        </div>
+      </div>
+      <div id="tecnologias" class="skills wrap">
+        <h2>{en?'Technical skills':'Tecnologías'}</h2>
+        <div>
+          {[[en?'Native apps':'Aplicaciones nativas','Rust, GPUI, Flutter, Dart, Kotlin'],[en?'Web and data':'Web y datos','TypeScript, React, Next.js, Astro, PostgreSQL, SQLite'],[en?'AI and automation':'IA y automatización','MCP, Python, Whisper, ONNX'],[en?'Games':'Videojuegos','Unity, C#, Luau, Flame'],[en?'Formal verification':'Verificación formal','Lean 4, VeriPB, SAT']].map(([label,stack])=><div><strong>{label}</strong><span>{stack}</span></div>)}
+          <a class="inline" href={lab}>{en?'Explore 21 reports and code samples':'Explorar 21 informes y muestras de código'}<Icon name="arrow"/></a>
+        </div>
+      </div>
+    </section>
+    <section class="hire wrap" id="contacto">
+      <h2>{en?'Let’s work together':'Trabajemos juntos'}</h2>
+      <p>{en?'Open to full-time and part-time roles, remote work and relocation.':'Disponible para jornada completa o parcial, trabajo remoto y reubicación.'}</p>
+      <div class="intro-actions">
+        <a class="button button-primary" href={'mailto:'+profile.email}><Icon name="mail"/>{profile.email}</a>
+        <CopyEmailButton email={profile.email} isEnglish={en}/>
+      </div>
+    </section>
+  </main>
+</Base>

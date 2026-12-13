@@ -1,4 +1,5 @@
 ---
+import ProductCase from '../../../components/ProductCase.astro';
 import Base from '../../../layouts/Base.astro';
 import ProjectDetailGallery from '../../../components/ProjectDetailGallery.astro';
 import ProjectPreview from '../../../components/ProjectPreview.astro';
@@ -12,7 +13,7 @@ const { project } = Astro.props;
 const scope = project.number === '01' || Number(project.number) > 5 ? 'Independent product' : 'Meson subsystem';
 const status = project.status ?? 'Reviewed implementation';
 ---
-<Base
+{['01','18'].includes(project.number) ? <ProductCase en={true} cockpit={project.number==='18'} /> : <Base
   lang="en"
   title={`${project.title} | Miguel`}
   description={project.description}
@@ -71,4 +72,4 @@ const status = project.status ?? 'Reviewed implementation';
       <a class="text-link" style="margin-top:0" href="/en/">All projects ↗</a>
     </div>
   </main>
-</Base>
+</Base>}

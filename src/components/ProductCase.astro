@@ -1,0 +1,73 @@
+---
+import Base from '../layouts/Base.astro';
+import ProjectDetailGallery from './ProjectDetailGallery.astro';
+import {showcase,suiteVersions as v,suiteDate,suiteUrl} from '../data/showcase';
+interface Props { en:boolean; cockpit:boolean }
+const { en,cockpit }=Astro.props;
+const t=(es:string,eng:string)=>en?eng:es;
+const home=en?'/en/':'/';
+const lab=en?'/en/lab/':'/laboratorio/';
+const projects=en?'/en/projects/':'/proyectos/';
+const apps=showcase(en);
+const product=cockpit?apps[0]:{
+ name:'Meson',id:'meson',image:'meson-shell',stack:'Flutter · Rust · PostgreSQL',
+ alt:t('Escritorio de Meson','Meson desktop'),
+ text:t('Proyecto anterior que dio paso a Cockpit Suite. Desarrollé un sistema de punto de venta, cocina e inventario para restaurantes y comercios.','An earlier project that led to Cockpit Suite. I developed point-of-sale, kitchen and inventory software for restaurants and retailers.'),
+};
+const images = (cockpit ? apps.slice(0,2) : [product]).map(a=>({src:'/images/'+a.image+'.webp',alt:a.alt!,caption:a.alt!}));
+if(!cockpit) images.push({src:'/images/meson-web-devices.webp',alt:t('Meson en diferentes pantallas','Meson across devices'),caption:t('El sitio de Meson en escritorio, tableta y móvil','Meson website on desktop, tablet and phone')});
+const chapters = cockpit ? [
+  [t('Del cambio a la revisión','From change to review'),
+   t('Una corrección puede pasar por varios modelos. Integré Claude Code, Codex, Antigravity y OpenCode en un escritorio nativo. El coordinador reparte las tareas y cada agente mantiene su propio plan. Al revisar el resultado puedo comparar archivos y consultar las pruebas sin perder el hilo de la conversación.',
+   'A fix can pass through several models. I integrated Claude Code, Codex, Antigravity and OpenCode into one native desktop. The coordinator assigns tasks and each agent keeps a separate plan. When reviewing the result, I can compare files and check tests alongside the conversation.')],
+  [t('Recuperar el trabajo','Recovering work'),
+   t('El servidor MCP da acceso a herramientas y al contexto del proyecto. Si una herramienta compatible falla, Cockpit añade una indicación de recuperación a esa ejecución. Así el agente puede corregir el siguiente paso sin repetir clics ni escrituras automáticamente.',
+   'The MCP server provides tools and project context. When a supported tool fails, Cockpit attaches recovery guidance to that run. The agent can then adjust its next step without automatically repeating clicks or writes.')],
+  [t('Continuidad entre dispositivos','Across devices'),
+   t('El escritorio conserva el historial local y permite vincular un móvil. Diseñé la comunicación entre equipos y el guardado de sesiones para poder interrumpir una tarea y retomarla. Documenté la sincronización, el filtrado de salida y la recuperación en seis informes.',
+   'The desktop keeps local history and can pair with a phone. I designed device communication and session storage so work can be interrupted and resumed. Six reports cover synchronization, output filtering and recovery.')],
+] : [
+  [t('Una comanda durante un corte de Internet','An order during an internet outage'),
+   t('Cuando el camarero registra una comanda, cocina necesita verla aunque el restaurante se quede sin Internet. Conecté los dispositivos por la red local y guardé las operaciones pendientes para sincronizarlas con PostgreSQL al recuperar la conexión. Los equipos y el router necesitan seguir encendidos.',
+   'When a server enters an order, the kitchen needs to see it even during an internet outage. I connected devices over the local network and queued operations for PostgreSQL when connectivity returns. The devices and router still need power.')],
+  [t('Mi papel en Meson','My role in Meson'),
+   t('Lideré el diseño y la implementación del sistema y supervisé entregas de un colaborador de Flutter. Desarrollé el motor de sincronización en Rust, lo conecté con Dart y migré la persistencia de Firestore a Supabase. También trabajé en autopago con balanzas, impresión de comandas, inventario y contabilidad de partida doble.',
+   'I led design and implementation and reviewed a Flutter contributor’s work. I wrote the Rust synchronization engine, connected it to Dart and migrated storage from Firestore to Supabase. I also worked on scale-assisted self-checkout, kitchen printing, inventory and double-entry accounting.')],
+  [t('De Meson a Kepler y Tess','From Meson to Kepler and Tess'),
+   t('La experiencia con Meson dio paso a Cockpit Suite. En Kepler, quien organiza el equipo puede cubrir turnos y revisar horas. Para Tess adapté la búsqueda de platos, las reglas de cocina, el cálculo de cuentas y las colisiones del plano de mesas. Ambas aplicaciones usan Rust y GPUI. Las versiones preliminares trabajan con registros locales por dispositivo.',
+   'My work on Meson led to Cockpit Suite. In Kepler a manager can cover shifts and review hours. For Tess I adapted menu search, kitchen rules, bill calculation and floor plan collision checks. Both apps use Rust and GPUI. The previews keep their records on each device.')],
+];
+---
+<Base lang={en?'en':'es'} title={product.name+' | Miguel Quevedo'} description={product.text}>
+ <main id="contenido" class="detail-main wrap">
+  <a class="back-link" href={home+(cockpit?'#proyectos':'#trayectoria')}>← {t('Volver a proyectos','Back to projects')}</a>
+  <div class="detail-hero"><h1>{product.name}</h1><p class="detail-lede">{product.text}</p></div>
+  <div class="detail-meta">
+    <div><span>{t('Tecnologías','Technology')}</span><strong>{product.stack}</strong></div>
+    <div><span>{t('Mi aporte','Contribution')}</span><strong>{cockpit?t('Orquestación, interfaz y herramientas','Orchestration, interface and tools'):t('Arquitectura y desarrollo principal','Architecture and lead development')}</strong></div>
+    <div><span>{t('Producto','Product')}</span><strong>{cockpit?<a href={suiteUrl}>Cockpit Suite ↗</a>:t('Archivo histórico','Project archive')}</strong></div>
+  </div>
+  <ProjectDetailGallery images={images} isEnglish={en}/>
+  <div class="case-layout">
+    <aside>{chapters.map(([heading],i)=><a href={'#topic-'+i}>{heading}</a>)}</aside>
+    <div class="case-content">
+      {chapters.map(([heading,body],i)=><section id={'topic-'+i}><h2>{heading}</h2><p>{body}</p></section>)}
+      {cockpit ? <section id="updates">
+        <h2>{t('Novedades de la suite','Suite updates')}</h2>
+        <p><time datetime={suiteDate}>{t('12 de diciembre de 2026','December 12, 2026')}</time></p>
+        <p><strong>Cockpit {v.cockpit}</strong> · {t('Planes independientes por agente y recuperación ante errores de herramientas.','Independent agent plans and tool error recovery.')}</p>
+        <p><strong>Cluster {v.cluster}</strong> · {t('Navegación entre proyectos y espacio personal. Las tareas se vinculan con conversaciones, calendario y facturación.','Project navigation and a personal workspace. Tasks connect conversations, scheduling and billing.')}</p>
+        <p><strong>Kepler {v.kepler} · Tess {v.tess}</strong> · {t('Versiones preliminares con una demostración compartida de Casa Oliva para practicar turnos, inventario y pedidos.','Previews with the Casa Oliva demo for exploring shifts, inventory and orders.')}</p>
+        <p><strong>Obliterate {v.obliterate}</strong> · {t('Versión preliminar para explorar el uso del disco y consultar archivos desde Cockpit con permiso por análisis.','Disk usage preview with a Cockpit connection authorized per scan.')}</p>
+        <div class="case-links">{apps.slice(0,4).map(a=><a href={suiteUrl+'#'+a.id}>{a.name} ↗</a>)}</div>
+      </section> :
+      <section><h2>{t('Explorar la arquitectura','Explore the architecture')}</h2>
+      <div class="case-links">{[['red-p2p',t('Red local','Local network')],['editor-mesas',t('Plano de mesas','Table layout')],['suite-rust-nativa','Rust'],['app-reparto',t('Reparto','Delivery')]].map(([slug,title])=><a href={projects+slug+'/'}>{title} ↗</a>)}<a href={suiteUrl+'#kepler'}>Kepler ↗</a><a href={suiteUrl+'#tess'}>Tess ↗</a></div></section>}
+    </div>
+  </div>
+  <div class="detail-actions">
+    <a class="button button-primary" href={lab+(cockpit?'cockpit-paper/':'meson-offline-mesh/')}>{t('Leer el informe técnico','Read the technical report')} ↗</a>
+    <a class="button button-outline" href={cockpit?suiteUrl:'https://github.com/M4QSZ/lan-delta-sync'}>{cockpit?'Cockpit Suite':'lan-delta-sync'} ↗</a>
+  </div>
+ </main>
+</Base>

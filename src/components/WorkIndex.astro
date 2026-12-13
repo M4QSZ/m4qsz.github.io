@@ -1,0 +1,92 @@
+---
+import Icon from './Icon.astro';
+import {profile,projects} from '../data/profile';
+import {englishProjects} from '../data/english';
+import {labSamples} from '../data/labSamples';
+import {suiteUrl} from '../data/showcase';
+import {research} from '../data/research';
+import '../styles/work.css';
+interface Props {en:boolean}
+const {en}=Astro.props;
+const t=(es:string,eng:string)=>en?eng:es;
+const project=en?'/en/projects/':'/proyectos/';
+const lab=en?'/en/lab/':'/laboratorio/';
+const studies=research(en);
+const pages=[
+  ['suite-site','Cockpit Suite',t('Sitio bilingüe con demos, buscador de funciones y novedades de cada aplicación.','Bilingual site with demos, feature search and release notes.'),suiteUrl],
+  ['alma-storefront','Alma',t('Catálogo de joyería con búsqueda y demostración de compra en Next.js y Supabase.','Jewelry catalog with search and a demo checkout in Next.js and Supabase.'),project+'comercio-nextjs/'],
+  ['web-servicios','SET Ingeniería',t('Sitio de servicios eléctricos y térmicos con galería de instalaciones en Astro.','Electrical and HVAC services website with an installation gallery built in Astro.'),project+'web-servicios/'],
+  ['pulseras-qr','MedPulse SOS',t('Prototipo de identificación para emergencias mediante pulseras QR y NFC.','Emergency identification prototype using QR and NFC wristbands.'),project+'pulseras-emergencia/'],
+];
+const games=[
+  ['Brasas',t('Separé las reglas de la escena para probar la simulación en C#. También desarrollé una versión en Flutter Canvas.','I separated rules from the scene to test the simulation in C#. I also built a Flutter Canvas version.'),project+'brasas/'],
+  ['El Pueblo del Faro',t('Prototipo en Roblox Studio con lógica de cliente y servidor en Luau, Rojo y herramientas de empaquetado en Python.','Roblox Studio prototype with Luau client and server logic, Rojo and Python build tools.'),project+'el-pueblo-del-faro/'],
+  ['Snake · Rust + Bevy',t('Exploré una arquitectura de entidades, componentes y sistemas con un juego 2D.','I explored an entity component system through a 2D game.'),project+'meson-ia-prototipos/'],
+  ['Axion Mouse Lab',t('Analicé el movimiento del ratón con Windows Raw Input y regresión robusta en Rust.','I analyzed mouse movement using Windows Raw Input and robust regression in Rust.'),lab+'axion-biomechanical-input-telemetry/'],
+];
+const repos=[
+  ['agent-orchestrator',t('El código de Cockpit, su interfaz nativa y la integración de agentes y modelos locales.','Cockpit source, its native interface and support for agents and local models.')],
+  ['certified-arith-preproc',t('Certificación de pruebas SAT con Lean 4 y VeriPB.','SAT proof certification using Lean 4 and VeriPB.')],
+  ['lan-delta-sync',t('Sincronización cifrada en Rust con relojes lógicos híbridos y CRDT.','Encrypted synchronization in Rust with hybrid logical clocks and CRDTs.')],
+  ['ffi-arena-bridge',t('Puente de memoria entre Rust, C y Dart con identificadores generacionales.','Memory bridge between Rust, C and Dart with generational handles.')],
+  ['dart-offline-outbox',t('Cola persistente en Dart con reintentos y confirmación parcial por lote.','Persistent Dart queue with retries and partial batch acknowledgments.')],
+  ['m4qsz.github.io',t('Este portafolio, el laboratorio bilingüe y la publicación automática con Astro y GitHub Actions.','This portfolio, its bilingual lab and automated publishing with Astro and GitHub Actions.')],
+];
+const systems=(en?englishProjects.map(p=>({...p,href:project+p.slug+'/'})):projects).filter(p=>['02','03','04','05','09','10','14','15','16','17'].includes(p.number));
+---
+<section class="band research" id="investigacion">
+  <div class="wrap">
+    <div class="index-title">
+      <h2>{t('Investigación y papers','Research and papers')}</h2>
+      <a class="inline" href={lab+'#papers-list'}>{t('Buscar en el laboratorio','Search the lab')} <Icon name="arrow"/></a>
+    </div>
+    <p class="index-lead">{t('Escribí 21 informes técnicos en español e inglés. En ellos explico cómo medí el uso de tokens de los agentes, cómo sincronicé equipos sin Internet y cómo verifiqué pruebas matemáticas con Lean 4 y VeriPB.','I wrote 21 technical reports in English and Spanish. They cover how I measured agent token usage, synchronized devices offline and verified mathematical proofs with Lean 4 and VeriPB.')}</p>
+    <div class="topics">
+      {studies.map(group=><section>
+        <h3>{group.topic}</h3>
+        {group.papers.map(([slug,title])=><a href={lab+slug+'/'}>{title}<Icon name="arrow" size={15}/></a>)}
+      </section>)}
+    </div>
+  </div>
+</section>
+<section class="band wrap" id="web">
+  <h2>{t('Desarrollo web','Web development')}</h2>
+  <div class="web-samples">
+    {pages.map(([src,title,description,href])=><a href={href}>
+      <div><img src={'/images/'+src+'.webp'} loading="lazy" alt="" width="960" height="540"/></div>
+      <h3>{title} <Icon name="arrow"/></h3>
+      <p>{description}</p>
+    </a>)}
+  </div>
+</section>
+<section class="band wrap games" id="juegos">
+  <h2>{t('Videojuegos y simulación','Games and simulation')}</h2>
+  <div class="games-row">
+    <a href={project+'brasas/'}><img loading="lazy" src="/images/brasas-play.webp" alt={t('Escena de Brasas','Brasas game scene')} width="900" height="560"/></a>
+    <div class="work-links">{games.map(([title,body,href])=><a href={href}><h3>{title}<Icon name="arrow" size={16}/></h3><p>{body}</p></a>)}</div>
+  </div>
+</section>
+<section class="band code" id="codigo">
+  <div class="wrap">
+    <div class="index-title"><h2>{t('Código abierto','Open source')}</h2><a href={profile.github} class="inline">GitHub <Icon name="arrow"/></a></div>
+    <div class="work-links repos">{repos.map(([repo,description])=><a href={profile.github+'/'+repo}><h3>{repo}<Icon name="arrow" size={16}/></h3><p>{description}</p></a>)}</div>
+    <div class="samples">
+      <h3>{t('Muestras de código','Code samples')}</h3>
+      <a href={en?'/en/samples/local-sync/':'/muestras/sync-local/'}>Rust ↗</a>
+      {labSamples.map(item=><a href={(en?'/en/samples/':'/muestras/')+item.slug+'/'}>{item[en?'en':'es'].title} ↗</a>)}
+    </div>
+  </div>
+</section>
+<section class="band wrap history" id="trayectoria">
+  <h2>{t('Trayectoria','Earlier work')}</h2>
+  <div>
+    <h3>{t('De Meson a Cockpit Suite','From Meson to Cockpit Suite')}</h3>
+    <p>{t('Antes de Cockpit Suite lideré el desarrollo de Meson, un sistema para restaurantes y comercios. Allí conecté caja y cocina por la red local, integré balanzas e impresoras y migré datos de Firestore a PostgreSQL.','Before Cockpit Suite I led development of Meson, a restaurant and retail system. I connected registers and kitchens on the local network, integrated scales and printers and migrated data from Firestore to PostgreSQL.')}</p>
+    <p>{t('Ese trabajo dio paso a Cockpit Suite. La planificación del equipo tomó forma en Kepler. En Tess adapté las reglas para distribuir mesas, enviar comandas y calcular cuentas.','That work led to Cockpit Suite. Staff planning took shape in Kepler. In Tess I adapted rules for floor layouts, kitchen tickets and bill calculation.')}</p>
+    <p><a href={profile.github+'/BUCO'}>BUCO ↗</a> · {t('Prototipo anterior de búsqueda de restaurantes y reparto con Flutter, Isar y mapas.','An earlier restaurant discovery and delivery prototype with Flutter, Isar and maps.')}</p>
+    <details><summary>{t('Archivo técnico de Meson','Meson technical archive')} <Icon name="plus"/></summary>
+      <a href={project+'meson/'}>{t('Caso de estudio','Case study')} ↗</a>
+      {systems.map(p=><a href={p.href}>{p.title} ↗</a>)}
+    </details>
+  </div>
+</section>

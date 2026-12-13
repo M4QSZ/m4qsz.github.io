@@ -1,0 +1,107 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from './Icon.astro';
+import {profile} from '../data/profile';
+import {suiteUrl} from '../data/showcase';
+import '../styles/resume.css';
+interface Props {en:boolean}
+const {en}=Astro.props;
+const t=(es:string,eng:string)=>en?eng:es;
+const lang=en?'en':'es';
+const home='https://m4qsz.github.io/'+(en?'en/':'');
+const projects=home+(en?'projects/':'proyectos/');
+const lab=home+(en?'lab/':'laboratorio/');
+const role=t('Ingeniería de software · Sistemas distribuidos e infraestructura de IA','Software Engineer · Distributed Systems and AI Infrastructure');
+const stack=[
+  [t('Sistemas','Systems'),'Rust, GPUI, FFI, MCP, Iroh QUIC, HLC, CRDT, WebRTC'],
+  [t('Apps y web','Apps and web'),'Flutter, Dart, Kotlin, TypeScript, React, Next.js, Astro'],
+  [t('Datos y entrega','Data and delivery'),'PostgreSQL, Supabase, SQLite, Firebase, Git, GitHub Actions'],
+  [t('IA e investigación','AI and research'),'Python, ONNX, Whisper, Lean 4, VeriPB, SAT'],
+];
+---
+<Base title={'CV | '+profile.name} description={role} lang={lang}>
+  <main id="contenido" class="resume wrap">
+    <div class="cv-actions">
+      <a class="button button-primary" download href={'/cv-miguel-quevedo-'+lang+'.pdf'}>{t('Descargar PDF','Download PDF')} <Icon name="download"/></a>
+      <button class="button button-outline" onclick="window.print()">{t('Imprimir','Print')}</button>
+    </div>
+    <article>
+      <div class="sheet">
+        <header>
+          <h1>{profile.name}</h1>
+          <div class="role">{role}</div>
+          <p>Aragua, Venezuela (UTC−4) · {t('Remoto, híbrido o presencial · Disponible para reubicación','Remote, hybrid or on-site · Open to relocation')}</p>
+          <div class="contacts"><a href={'mailto:'+profile.email}>{profile.email}</a><a href={home}>m4qsz.github.io</a><a href={profile.github}>GitHub / M4QSZ</a><a href={profile.linkedin}>LinkedIn</a></div>
+        </header>
+        <section>
+          <h2>{t('Perfil','Profile')}</h2>
+          <p>{t('Diseño sistemas en Rust que coordinan agentes de IA y mantienen aplicaciones operativas sin Internet. He liderado el desarrollo de software multiplataforma, desde la arquitectura de datos y la integración con hardware hasta la revisión de entregas en Flutter.','I design Rust systems for AI agent coordination and offline operation. I have led cross-platform product development, from data architecture and hardware integration to reviewing contributions to Flutter applications.')}</p>
+        </section>
+        <section>
+          <h2>{t('Experiencia en productos propios','Independent product development')}</h2>
+          <div class="entry">
+            <h3><a href={suiteUrl}>Cockpit Suite</a> · {t('Arquitectura y desarrollo de producto','Product architecture and development')}</h3><time>2026</time>
+          </div>
+          <p class="stack">Rust · GPUI · MCP · SQLite · Kotlin · <a href={profile.github+'/agent-orchestrator'}>GitHub</a></p>
+          <ul>
+            <li><strong><a href={projects+'cockpit/'}>Cockpit</a>.</strong> {t('Integré Claude Code, Codex, Antigravity y OpenCode en una interfaz para repartir tareas, revisar cambios y ejecutar pruebas. Implementé un servidor MCP y la continuidad de conversaciones desde el móvil.','I integrated Claude Code, Codex, Antigravity and OpenCode into one interface to delegate tasks, review changes and run tests. I built an MCP server and added mobile conversation continuity.')}</li>
+            <li>{t('Separé el plan del coordinador de las tareas de cada agente. Diseñé la recuperación de errores para que una herramienta fallida no repita automáticamente clics o escrituras.','I separated the coordinator’s plan from each agent’s tasks. I designed tool recovery to avoid automatically repeating clicks or writes after a failure.')}</li>
+            <li><strong><a href={suiteUrl+'#cluster'}>Cluster</a>.</strong> {t('Vinculé mensajes de clientes con tareas, responsables, calendario y horas facturables. Implementé persistencia local con SQLite.','I connected client messages to tasks, owners, calendars and billable hours. I implemented local storage with SQLite.')}</li>
+            <li><strong><a href={suiteUrl+'#kepler'}>Kepler</a> {t('y','and')} <a href={suiteUrl+'#tess'}>Tess</a>.</strong> {t('Desarrollé versiones preliminares para organizar turnos y controlar horas en Kepler, y gestionar reservas, comandas, cocina e inventario en Tess. Ambas comparten componentes de interfaz en GPUI.','I built previews for scheduling and attendance in Kepler and for reservations, orders, kitchen operations and inventory in Tess. Both share GPUI interface components.')}</li>
+            <li><strong>Obliterate.</strong> {t('Conecté el análisis local de espacio en disco con Cockpit mediante permisos por sesión de análisis.','I connected local disk usage analysis to Cockpit with permission for each scan.')}</li>
+          </ul>
+          <p class="direction"><strong>{t('Eficiencia de los agentes.','Agent efficiency.')}</strong> {t('En mis pruebas de Cockpit, el filtrado de la salida de terminal redujo los tokens un 84,94 % en promedio. Publiqué la metodología y los resultados por escenario en el','In my Cockpit benchmarks, filtering terminal output reduced token counts by 84.94% on average. I published the methodology and per-case results in the')} <a href={lab+'cockpit-paper/'}>{t('informe técnico','technical report')}</a>.</p>
+          <div class="entry">
+            <h3><a href={projects+'meson/'}>Meson</a> · {t('Arquitectura y desarrollo principal','Lead developer and architect')}</h3><time>{t('Proyecto anterior','Earlier project')}</time>
+          </div>
+          <p class="stack">Flutter · Dart · Rust · PostgreSQL · Supabase</p>
+          <ul>
+            <li>{t('Lideré el desarrollo del punto de venta que dio paso a Cockpit Suite. Integré balanzas, impresoras y pantallas de cocina, y supervisé entregas de un colaborador de Flutter.','I led development of the point-of-sale system that preceded Cockpit Suite. I integrated scales, printers and kitchen displays and reviewed a Flutter contributor’s work.')}</li>
+            <li>{t('Implementé sincronización entre dispositivos por la red local con relojes lógicos híbridos y CRDT. Diseñé una cola persistente y migré los datos de Firestore a PostgreSQL.','I built device synchronization on the local network with hybrid logical clocks and CRDTs. I designed a persistent queue and migrated data from Firestore to PostgreSQL.')}</li>
+            <li>{t('Audité el acceso a datos antes del despliegue. Revisé 411 políticas de seguridad por fila en 112 tablas y documenté las diferencias entre las migraciones y la base de pruebas.','I audited 411 row-level security policies across 112 tables before deployment and documented differences between the migrations and the staging database.')} <a href={lab+'meson-baas-rls-telemetry-audit/'}>{t('Auditoría','Audit')}</a></li>
+            <li>{t('Conecté motores de Rust con Dart para gestionar inventario e interpretar instrucciones en español. Más tarde adapté el plano de mesas y las comandas de Meson para Tess.','I linked Rust engines to Dart to track inventory and interpret Spanish commands. I later adapted the table layout and order logic for Tess.')}</li>
+          </ul>
+
+        </section>
+      </div>
+      <div class="sheet">
+        <div class="running">{profile.shortName} <a href={home}>m4qsz.github.io</a></div>
+        <section>
+          <h2>{t('Proyectos web y videojuegos','Web and game projects')}</h2>
+          <h3><a href={home}>m4qsz.github.io</a> · {t('Portafolio y laboratorio técnico','Portfolio and technical lab')}</h3>
+          <p>{t('Diseñé y desarrollé un sitio bilingüe con Astro y TypeScript para reunir casos de estudio, muestras de código y 21 informes técnicos. Automaticé la revisión de enlaces internos y el despliegue en GitHub Pages con GitHub Actions.','I designed and built a bilingual site in Astro and TypeScript for case studies, code samples and 21 technical reports. I automated internal link checks and deployment to GitHub Pages with GitHub Actions.')}</p>
+          <h3><a href={suiteUrl}>Cockpit Suite</a> · {t('Sitio de producto','Product website')}</h3>
+          <p>{t('Organicé las demos, funciones y novedades de Cockpit, Cluster, Kepler y Tess en una web bilingüe con búsqueda y comparativas visuales.','I organized demos, features and updates for Cockpit, Cluster, Kepler and Tess in a searchable bilingual website with visual comparisons.')}</p>
+          <h3>{t('Comercio y servicios','Commerce and services')}</h3>
+          <p>{t('Desarrollé el catálogo y el flujo de compra de demostración de','I built the catalog and demo checkout for')} <a href={projects+'comercio-nextjs/'}>Alma</a> (Next.js, React, Supabase), {t('la web de','the website for')} <a href={projects+'web-servicios/'}>SET Ingeniería</a> {t('y el prototipo QR/NFC de','and the QR/NFC prototype for')} <a href={projects+'pulseras-emergencia/'}>MedPulse SOS</a>.</p>
+          <p><a href={profile.github+'/BUCO'}>BUCO</a> · {t('Prototipo de reparto y búsqueda de restaurantes con Flutter, Isar y mapas.','Delivery and restaurant discovery prototype with Flutter, Isar and maps.')}</p>
+          <h3><a href={projects+'brasas/'}>Brasas</a> · <a href={projects+'el-pueblo-del-faro/'}>El Pueblo del Faro</a></h3>
+          <p>{t('Construí versiones de Brasas en Flutter y Unity. Separé las reglas del juego en C# para probarlas sin la escena. En Roblox Studio desarrollé la lógica cliente y servidor de El Pueblo del Faro en Luau.','I built versions of Brasas in Flutter and Unity and isolated the game rules in C# for testing outside the scene. In Roblox Studio I developed Luau client and server logic for El Pueblo del Faro.')}</p>
+        </section>
+        <section>
+          <h2>{t('Investigación y código abierto','Research and open source')}</h2>
+          <p><a href={lab+'#papers-list'}>{t('21 informes bilingües con PDF','21 bilingual reports with PDFs')}</a> · {t('Seis sobre agentes de IA, seis sobre sistemas y datos, tres sobre IA local, videojuegos y biomecánica, y seis sobre verificación formal.','Six on AI agents, six on systems and data, three on local AI, games and biomechanics, and six on formal verification.')}</p>
+          <p>{t('En mis trabajos de SAT formalicé 61 teoremas en Lean 4 y validé 31 pruebas con VeriPB. Otros estudios abordan','My SAT work includes 61 Lean 4 theorems and 31 proofs checked with VeriPB. Other studies cover')} <a href={lab+'krajicek-cf-approx-dichotomy/'}>Krajíček</a>, <a href={lab+'witt-kneser-2adic-torsion/'}>Witt–Kneser</a> {t('y','and')} <a href={lab+'axion-biomechanical-input-telemetry/'}>Axion Mouse Lab</a>.</p>
+          <ul>
+            {[
+              ['lan-delta-sync',t('Sincronización cifrada entre pares en Rust.','Encrypted peer synchronization in Rust.')],
+              ['ffi-arena-bridge',t('Gestión de memoria entre Rust, C y Dart.','Memory management across Rust, C and Dart.')],
+              ['dart-offline-outbox',t('Cola transaccional con reintentos y confirmación parcial.','Transactional queue with retries and partial acknowledgments.')],
+              ['certified-arith-preproc',t('Verificación de pruebas pseudobooleanas.','Pseudo-Boolean proof verification.')],
+            ].map(([repo,desc])=><li><a href={profile.github+'/'+repo}>{repo}</a> · {desc}</li>)}
+          </ul>
+        </section>
+        <section>
+          <h2>{t('Tecnologías','Technical skills')}</h2>
+          {stack.map(([area,names])=><div class="skills-line"><strong>{area}</strong>{names}</div>)}
+        </section>
+        <section>
+          <h2>{t('Formación e idiomas','Education and languages')}</h2>
+          <h3>Universidad Bicentenaria de Aragua</h3>
+          <p>{t('Ingeniería en Sistemas, mención Programación. Estudios finalizados. Entrega del título en julio de 2027.','Systems Engineering, Programming track. Studies completed. Diploma to be issued in July 2027.')}</p>
+          <p>{t('Español nativo e inglés C2. Portugués e italiano avanzados. Alemán y japonés básicos.','Native Spanish and C2 English. Advanced Portuguese and Italian. Basic German and Japanese.')}</p>
+        </section>
+      </div>
+    </article>
+  </main>
+</Base>

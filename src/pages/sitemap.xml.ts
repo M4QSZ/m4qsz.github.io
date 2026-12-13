@@ -2,29 +2,8 @@ import type { APIRoute } from 'astro';
 import { englishProjects } from '../data/english';
 import { labSamples } from '../data/labSamples';
 
-const labPaperSlugs = [
-  'cockpit-paper',
-  'certified-arith-preproc',
-  'certified-disjunctive-interpolants',
-  'certified-veronese-homological-prg',
-  'cockpit-zero-vision',
-  'cockpit-distributed',
-  'cockpit-algebraic-compression',
-  'meson-finance-erp',
-  'meson-management-erp',
-  'meson-offline-mesh',
-  'meson-rust-edge',
-  'cockpit-resilience-fingerprinting',
-  'cockpit-rtk-telemetry-pipelines',
-  'meson-nosql-to-sql',
-  'meson-edge-nlu-automation',
-  'meson-brasas-game-architecture',
-  'axion-biomechanical-input-telemetry',
-  'meson-baas-rls-telemetry-audit',
-  'certified-lifted-zassenhaus-v08',
-  'krajicek-cf-approx-dichotomy',
-  'witt-kneser-2adic-torsion',
-];
+import { research } from '../data/research';
+const labPaperSlugs = research(false).flatMap(group => group.papers.map(([slug]) => slug));
 
 const staticRoutes = [
   '/',
